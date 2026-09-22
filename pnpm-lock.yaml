@@ -98,9 +98,9 @@ importers:
 
   packages/examples/cloudflare:
     dependencies:
-      '@restatedev/restate-sdk-cloudflare-workers':
+      '@restatedev/restate-sdk':
         specifier: workspace:*
-        version: link:../../libs/restate-sdk-cloudflare-workers
+        version: link:../../libs/restate-sdk
       '@restatedev/restate-sdk-zod':
         specifier: workspace:*
         version: link:../../libs/restate-sdk-zod
@@ -222,18 +222,6 @@ importers:
         specifier: ^8.10.115
         version: 8.10.161
     optionalDependencies:
-      '@restatedev/restate-sdk-shared-core-native':
-        specifier: workspace:*
-        version: link:../restate-sdk-shared-core-native
-
-  packages/libs/restate-sdk-clients:
-    dependencies:
-      '@restatedev/restate-sdk-core':
-        specifier: workspace:*
-        version: link:../restate-sdk-core
-
-  packages/libs/restate-sdk-cloudflare-workers:
-    dependencies:
       '@emnapi/core':
         specifier: 2.0.0-alpha.5
         version: 2.0.0-alpha.5
@@ -243,16 +231,15 @@ importers:
       '@napi-rs/wasm-runtime':
         specifier: ^1.2.4
         version: 1.2.4(@emnapi/core@2.0.0-alpha.5)(@emnapi/runtime@2.0.0-alpha.5)
+      '@restatedev/restate-sdk-shared-core-native':
+        specifier: workspace:*
+        version: link:../restate-sdk-shared-core-native
+
+  packages/libs/restate-sdk-clients:
+    dependencies:
       '@restatedev/restate-sdk-core':
         specifier: workspace:*
         version: link:../restate-sdk-core
-    devDependencies:
-      '@restatedev/restate-sdk':
-        specifier: workspace:*
-        version: link:../restate-sdk
-      '@types/aws-lambda':
-        specifier: ^8.10.115
-        version: 8.10.161
 
   packages/libs/restate-sdk-core: {}
 
