@@ -207,8 +207,7 @@ class RestateHandlerImpl implements RestateHandler {
     const vmHeaders = Object.entries(headers)
       .filter(([, v]) => v !== undefined)
       .map(
-        ([k, v]) =>
-          new vm.Header(k, v instanceof Array ? v[0]! : (v as string))
+        ([k, v]) => new vm.Header(k, v instanceof Array ? v[0]! : (v as string))
       );
 
     try {
@@ -291,8 +290,7 @@ class RestateInvokeResponse implements RestateResponse {
     const vmHeaders = Object.entries(this.attemptHeaders)
       .filter(([, v]) => v !== undefined)
       .map(
-        ([k, v]) =>
-          new vm.Header(k, v instanceof Array ? v[0]! : (v as string))
+        ([k, v]) => new vm.Header(k, v instanceof Array ? v[0]! : (v as string))
       );
     this.coreVm = new vm.VM(
       vmHeaders,

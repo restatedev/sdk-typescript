@@ -244,7 +244,8 @@ All packages are always released together, with the same version. There are no c
 
 3. The tag push triggers the `Release` workflow (`.github/workflows/release.yml`), which:
    - Runs all the verification workflows (build and test, integration, compatibility) on the tagged commit
-   - Builds and publishes all the packages to npm
+   - Builds the per-platform native shared-core addons (`.github/workflows/native.yaml`: linux x64/arm64, macOS arm64)
+   - Builds and publishes all the packages to npm: the JS + wasm packages with pnpm, the native packages with napi
    - Creates the GitHub release with auto-generated notes
    - Deploys the docs
 
@@ -254,7 +255,7 @@ All packages are always released together, with the same version. There are no c
 
 **Retrying:** if a job fails (e.g. a flaky test), re-run the failed jobs of the `Release` run, or run the workflow manually on the tag. Packages already on npm are skipped.
 
-**Snapshots:**
+**Snapshots:** (they include the native addons too, so they work on every runtime)
 
 - Every push to main publishes a `0.0.0-SNAPSHOT-<timestamp>` version with the `dev` dist-tag, use it with `"@restatedev/restate-sdk": "^0.0.0-SNAPSHOT"`.
 - To publish a snapshot of any branch, run the `Release` workflow manually on that branch (Actions → Release → Run workflow), optionally setting `snapshot_name` (defaults to the branch name). This skips the tests and publishes `0.0.0-SNAPSHOT.<name>.<timestamp>` with `<name>` as dist-tag, use it with `"@restatedev/restate-sdk": "<name>"`. These never resolve from `^0.0.0-SNAPSHOT`.

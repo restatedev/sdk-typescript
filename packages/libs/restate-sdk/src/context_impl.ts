@@ -32,12 +32,7 @@ import type {
   WorkflowContext,
 } from "./context.js";
 import type * as vm from "#vm";
-import {
-  CommandType,
-  Header,
-  Input,
-  VM,
-} from "#vm";
+import { CommandType, Header, Input, VM } from "#vm";
 import {
   ensureError,
   INTERNAL_ERROR_CODE,
@@ -1336,11 +1331,7 @@ type Completer = (
 //   → notify_error_for_specific_command
 export class CommandError extends Error {
   constructor(cause: unknown, commandType: CommandType);
-  constructor(
-    cause: unknown,
-    commandType: CommandType,
-    commandIndex: number
-  );
+  constructor(cause: unknown, commandType: CommandType, commandIndex: number);
   constructor(
     override readonly cause: unknown,
     readonly commandType: CommandType,

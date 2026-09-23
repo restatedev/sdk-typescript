@@ -259,7 +259,7 @@ All packages are always released together, with the same version.
 
 1. `.tools/prepare-release.sh <version>` (not interactive - safe to run) bumps every package, commits `Release v<version>` and tags `v<version>`
 2. The user pushes the commit and the tag (the script prints the command). **Agents never push release tags themselves.**
-3. The tag push triggers `release.yml`, which runs all the verification workflows, then publishes to npm, creates the GitHub release (with generated notes) and deploys the docs
+3. The tag push triggers `release.yml`, which runs all the verification workflows and builds the per-platform native shared-core addons (`native.yaml`), then publishes to npm (JS + wasm packages with pnpm, native packages with napi), creates the GitHub release (with generated notes) and deploys the docs
 
 There are no changesets or changelogs, release notes live in the GitHub releases.
 

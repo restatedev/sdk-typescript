@@ -17,5 +17,16 @@ lambda.zip
 *.md
 pnpm-lock.yaml
 *.hbs
-packages/libs/restate-sdk-cloudflare-workers/**
-sdk-shared-core-wasm-bindings/target/**
+
+# napi-generated shared-core bindings: committed (the SDK build needs the types), but auto-generated
+# and not prettier-shaped, so keep the formatter off them.
+packages/libs/restate-sdk-shared-core/index.cjs
+packages/libs/restate-sdk-shared-core/index.d.ts
+packages/libs/restate-sdk-shared-core-wasm32-wasip1/restate-sdk-shared-core.*
+
+# Native / wasm build outputs (present after a local or CI build; binaries prettier can't parse).
+target/
+*.node
+*.wasm
+packages/libs/restate-sdk-shared-core-wasm32-wasip1/browser.js
+packages/libs/restate-sdk-shared-core-wasm32-wasip1/index.d.ts

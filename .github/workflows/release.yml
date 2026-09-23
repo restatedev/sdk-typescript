@@ -7,6 +7,10 @@ name: Release
 #   workflows on the tagged commit, then build and publish to npm, create the GitHub release
 #   and deploy the docs. Re-run the failed jobs, or dispatch this workflow on the tag, to retry.
 #
+# Every publish (snapshot or release) ships the per-platform native shared-core addons too:
+# `build-native` compiles them (native.yaml), then the publishing job assembles and publishes the
+# napi packages together with the JS + wasm packages, all at the same version.
+#
 # NOTE: npm trusted publishing is bound to this file name, don't rename it.
 
 on:
@@ -25,7 +29,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  NATIVE_DIR: packages/libs/restate-sdk-shared-core
+
 jobs:
+  build-native:
+    uses: ./.github/workflows/native.yaml
+
   test:
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/test.yml
@@ -67,8 +77,8 @@ jobs:
 
   snapshot:
     # Gated on the tests when pushing to main, manual snapshots don't run them.
-    if: ${{ !cancelled() && github.ref_type == 'branch' && needs.test.result != 'failure' }}
-    needs: test
+    if: ${{ !cancelled() && github.ref_type == 'branch' && needs.test.result != 'failure' && needs.build-native.result == 'success' }}
+    needs: [test, build-native]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -88,6 +98,13 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Download native .node artifacts
+        uses: actions/download-artifact@v8.0.2
+        with:
+          path: ${{ env.NATIVE_DIR }}/artifacts
+          pattern: bindings-*
+          merge-multiple: true
 
       - name: Set snapshot version
         id: snapshot
@@ -127,19 +144,44 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Assemble per-platform native npm packages
+        working-directory: ${{ env.NATIVE_DIR }}
+        run: |
+          pnpm exec napi create-npm-dirs
+          pnpm exec napi artifacts --output-dir ./artifacts --npm-dir ./npm
+
+      # `npm publish` on the main native package triggers its `prepublishOnly` (`napi prepublish`),
+      # which first publishes the per-platform packages and wires them into this package's
+      # optionalDependencies, then packs and publishes the main package. Done before the JS publish
+      # so the SDK's native dependency already resolves on npm.
+      # `napi prepublish` has no dist-tag flag and would publish the per-platform packages under
+      # `latest`: `npm_config_tag` forces the right dist-tag onto every npm publish it spawns.
+      - name: Publish native packages
+        working-directory: ${{ env.NATIVE_DIR }}
+        env:
+          npm_config_tag: ${{ steps.snapshot.outputs.npm_tag }}
+        run: npm publish --tag "${{ steps.snapshot.outputs.npm_tag }}" --access public --provenance
+
+      # The native package is published above via napi, exclude it here to avoid a double publish.
       - name: Publish snapshot
         run: pnpm --filter "./packages/libs/**" --filter "!@restatedev/restate-sdk-shared-core" publish --tag "${{ steps.snapshot.outputs.npm_tag }}" --access public --no-git-checks --provenance
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs:
-      [test, integration, integration-gen, integration-fetch, compatibility]
+      [
+        test,
+        integration,
+        integration-gen,
+        integration-fetch,
+        compatibility,
+        build-native,
+      ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write
     outputs:
-      version: ${{ steps.version.outputs.version }}
       npm_tag: ${{ steps.version.outputs.npm_tag }}
     steps:
       - uses: actions/checkout@v4.4.0
@@ -161,9 +203,6 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
           for pkg in packages/libs/*/package.json; do
-            # The native addon is published by the native.yaml workflow (per-platform packages),
-            # which sets its version; skip it here.
-            if [ "$(jq -r '.name' "$pkg")" = "@restatedev/restate-sdk-shared-core" ]; then continue; fi
             PKG_VERSION=$(jq -r '.version' "$pkg")
             if [ "$PKG_VERSION" != "$VERSION" ]; then
               echo "::error::$pkg has version $PKG_VERSION, expected $VERSION. Create the release tag with .tools/prepare-release.sh"
@@ -195,10 +234,43 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Download native .node artifacts
+        uses: actions/download-artifact@v8.0.2
+        with:
+          path: ${{ env.NATIVE_DIR }}/artifacts
+          pattern: bindings-*
+          merge-multiple: true
+
       - name: Build
         run: pnpm build
 
+      - name: Assemble per-platform native npm packages
+        working-directory: ${{ env.NATIVE_DIR }}
+        run: |
+          pnpm exec napi create-npm-dirs
+          pnpm exec napi artifacts --output-dir ./artifacts --npm-dir ./npm
+
+      # `npm publish` on the main native package triggers its `prepublishOnly` (`napi prepublish`),
+      # which first publishes the per-platform packages and wires them into this package's
+      # optionalDependencies, then packs and publishes the main package. Done before the JS publish
+      # so the SDK's native dependency already resolves on npm.
+      # `napi prepublish` has no dist-tag flag and would publish the per-platform packages under
+      # `latest`: `npm_config_tag` forces the right dist-tag onto every npm publish it spawns.
+      # The main native package is published last, so if it's there this step already completed:
+      # skip it to keep the job safe to re-run.
+      - name: Publish native packages
+        working-directory: ${{ env.NATIVE_DIR }}
+        env:
+          npm_config_tag: ${{ steps.version.outputs.npm_tag }}
+        run: |
+          if npm view "@restatedev/restate-sdk-shared-core@${{ steps.version.outputs.version }}" version >/dev/null 2>&1; then
+            echo "Native packages already published"
+            exit 0
+          fi
+          npm publish --tag "${{ steps.version.outputs.npm_tag }}" --access public --provenance
+
       # Already published packages are skipped, so this is safe to re-run.
+      # The native package is published above via napi, exclude it here to avoid a double publish.
       - name: Publish to npm
         run: pnpm -r --filter "./packages/libs/**" --filter "!@restatedev/restate-sdk-shared-core" publish --tag "${{ steps.version.outputs.npm_tag }}" --access public --no-git-checks --provenance
 
@@ -219,19 +291,6 @@ jobs:
             EXTRA_FLAGS+=(--latest=false)
           fi
           gh release create "$TAG" --title "Release $TAG" --generate-notes --verify-tag "${EXTRA_FLAGS[@]}"
-
-  # Build + publish the native addon's per-platform packages (and the main native package) via napi.
-  native:
-    needs: release
-    permissions:
-      contents: read
-      id-token: write
-    uses: ./.github/workflows/native.yaml
-    with:
-      publish: true
-      version: ${{ needs.release.outputs.version }}
-    secrets:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   docs:
     needs: release

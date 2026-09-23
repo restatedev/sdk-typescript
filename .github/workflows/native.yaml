@@ -1,28 +1,16 @@
 name: Native build
 
-# Builds the napi-rs shared-core addon (packages/libs/restate-sdk-shared-core) for every
-# supported platform and, on release, publishes the per-platform npm packages plus the main
-# `@restatedev/restate-sdk-shared-core` package (with their optionalDependencies wired up by
-# `napi prepublish`).
+# Build-only reusable workflow: compiles the napi-rs shared-core addon
+# (packages/libs/restate-sdk-shared-core) for every supported platform and uploads the per-platform
+# `.node` files as `bindings-<target>` artifacts. It does NOT publish — release.yml consumes these
+# artifacts and does all publishing centrally so every package ships at one version.
 #
-# The Cloudflare/edge wasm (`@restatedev/restate-sdk-shared-core-wasm32-wasip1`) is NOT built
-# here: its artifacts are committed in the workspace and it is published like the other JS libs.
+# The Cloudflare/edge wasm (`@restatedev/restate-sdk-shared-core-wasm32-wasip1`) is NOT built here:
+# its artifacts are committed in the workspace and it is published like the other JS libs.
 
 on:
   workflow_dispatch:
   workflow_call:
-    inputs:
-      publish:
-        description: "Publish the per-platform + main native packages to npm"
-        type: boolean
-        default: false
-      version:
-        description: "Version to publish the native packages at (defaults to the package.json version)"
-        type: string
-        default: ""
-    secrets:
-      NPM_TOKEN:
-        required: false
 
 env:
   NATIVE_DIR: packages/libs/restate-sdk-shared-core
@@ -46,14 +34,14 @@ jobs:
             target: aarch64-apple-darwin
             build: napi build --platform --release --no-const-enum --js index.cjs --target aarch64-apple-darwin
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v4.4.0
         with:
           node-version: 24
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v4.3.0
         with:
           version: 11.1.3
 
@@ -63,7 +51,7 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Cache cargo
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: |
             ~/.cargo/registry/index/
@@ -82,62 +70,8 @@ jobs:
         shell: bash
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: bindings-${{ matrix.target }}
           path: ${{ env.NATIVE_DIR }}/*.node
           if-no-files-found: error
-
-  publish:
-    name: Publish native packages
-    needs: build
-    if: ${{ inputs.publish }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          registry-url: "https://registry.npmjs.org"
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.1.3
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Download all .node artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: ${{ env.NATIVE_DIR }}/artifacts
-          pattern: bindings-*
-          merge-multiple: true
-
-      - name: Set version
-        if: ${{ inputs.version != '' }}
-        working-directory: ${{ env.NATIVE_DIR }}
-        run: |
-          jq --arg v "${{ inputs.version }}" '.version = $v' package.json > package.json.tmp
-          mv package.json.tmp package.json
-
-      - name: Assemble per-platform npm packages
-        working-directory: ${{ env.NATIVE_DIR }}
-        run: |
-          pnpm exec napi create-npm-dirs
-          # Move each downloaded .node into its per-platform npm dir.
-          pnpm exec napi artifacts --output-dir ./artifacts --npm-dir ./npm
-
-      - name: Publish to npm
-        working-directory: ${{ env.NATIVE_DIR }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        # `npm publish` on the main package triggers its `prepublishOnly` (`napi prepublish`), which
-        # publishes the per-platform packages and wires them into this package's optionalDependencies
-        # before the main package itself is packed and published.
-        run: npm publish --access public --tag latest --provenance

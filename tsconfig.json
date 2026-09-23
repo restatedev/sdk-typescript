@@ -4,9 +4,7 @@
     "composite": false,
     "baseUrl": ".",
     "paths": {
-      "#vm": [
-        "packages/libs/restate-sdk/src/endpoint/handlers/vm/index.ts"
-      ],
+      "#vm": ["packages/libs/restate-sdk/src/endpoint/handlers/vm/index.ts"],
       "@restatedev/restate-sdk": ["packages/libs/restate-sdk/src/index.ts"],
       "@restatedev/restate-sdk/fetch": [
         "packages/libs/restate-sdk/src/fetch.ts"
