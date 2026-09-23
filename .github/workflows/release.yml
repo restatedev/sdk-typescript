@@ -128,7 +128,7 @@ jobs:
         run: pnpm build
 
       - name: Publish snapshot
-        run: pnpm --filter "./packages/libs/**" publish --tag "${{ steps.snapshot.outputs.npm_tag }}" --access public --no-git-checks --provenance
+        run: pnpm --filter "./packages/libs/**" --filter "!@restatedev/restate-sdk-shared-core-native" publish --tag "${{ steps.snapshot.outputs.npm_tag }}" --access public --no-git-checks --provenance
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -139,6 +139,7 @@ jobs:
       contents: write
       id-token: write
     outputs:
+      version: ${{ steps.version.outputs.version }}
       npm_tag: ${{ steps.version.outputs.npm_tag }}
     steps:
       - uses: actions/checkout@v4.4.0
@@ -160,6 +161,9 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
           for pkg in packages/libs/*/package.json; do
+            # The native addon is published by the native.yaml workflow (per-platform packages),
+            # which sets its version; skip it here.
+            if [ "$(jq -r '.name' "$pkg")" = "@restatedev/restate-sdk-shared-core-native" ]; then continue; fi
             PKG_VERSION=$(jq -r '.version' "$pkg")
             if [ "$PKG_VERSION" != "$VERSION" ]; then
               echo "::error::$pkg has version $PKG_VERSION, expected $VERSION. Create the release tag with .tools/prepare-release.sh"
@@ -196,7 +200,7 @@ jobs:
 
       # Already published packages are skipped, so this is safe to re-run.
       - name: Publish to npm
-        run: pnpm -r --filter "./packages/libs/**" publish --tag "${{ steps.version.outputs.npm_tag }}" --access public --no-git-checks --provenance
+        run: pnpm -r --filter "./packages/libs/**" --filter "!@restatedev/restate-sdk-shared-core-native" publish --tag "${{ steps.version.outputs.npm_tag }}" --access public --no-git-checks --provenance
 
       - name: Create GitHub release
         env:
@@ -215,6 +219,19 @@ jobs:
             EXTRA_FLAGS+=(--latest=false)
           fi
           gh release create "$TAG" --title "Release $TAG" --generate-notes --verify-tag "${EXTRA_FLAGS[@]}"
+
+  # Build + publish the native addon's per-platform packages (and the main native package) via napi.
+  native:
+    needs: release
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/native.yaml
+    with:
+      publish: true
+      version: ${{ needs.release.outputs.version }}
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   docs:
     needs: release

@@ -32,7 +32,8 @@
   "scripts": {
     "_build": "napi build --platform --release --no-const-enum --js index.cjs",
     "build:debug": "napi build --platform --no-const-enum --js index.cjs",
-    "build:wasm": "napi build --target wasm32-wasip1 --release --no-const-enum -o ../restate-sdk-shared-core-native-wasm32-wasip1"
+    "build:wasm": "napi build --target wasm32-wasip1 --release --no-const-enum -o ../restate-sdk-shared-core-native-wasm32-wasip1",
+    "prepublishOnly": "napi prepublish -t npm --skip-gh-release"
   },
   "devDependencies": {
     "@napi-rs/cli": "^3.10.4",
