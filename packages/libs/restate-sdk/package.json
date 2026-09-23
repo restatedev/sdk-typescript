@@ -56,7 +56,7 @@
     "test": "turbo run _test --filter={.}...",
     "_test": "vitest run",
     "build": "turbo run _build --filter={.}...",
-    "_build": "tsc --noEmit && tsdown && cp src/endpoint/handlers/vm/index.workerd.js src/endpoint/handlers/vm/shared_core.wasm src/endpoint/handlers/vm/wasi_loader.js dist/endpoint/handlers/vm/",
+    "_build": "tsc --noEmit && tsdown && cp src/endpoint/handlers/vm/index.workerd.js dist/endpoint/handlers/vm/",
     "dev": "tsc --noEmit --watch",
     "clean": "rm -rf dist *.tsbuildinfo .turbo",
     "check:types": "turbo run _check:types --filter={.}...",
@@ -71,13 +71,19 @@
     "@restatedev/restate-sdk-core": "workspace:*"
   },
   "optionalDependencies": {
-    "@restatedev/restate-sdk-shared-core-native": "workspace:*",
-    "@napi-rs/wasm-runtime": "^1.2.4",
-    "@emnapi/core": "^1.11.3",
-    "@emnapi/runtime": "^1.11.3"
+    "@restatedev/restate-sdk-shared-core-native": "workspace:*"
+  },
+  "peerDependencies": {
+    "@restatedev/restate-sdk-shared-core-native-wasm32-wasip1": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@restatedev/restate-sdk-shared-core-native-wasm32-wasip1": {
+      "optional": true
+    }
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.115"
+    "@types/aws-lambda": "^8.10.115",
+    "@restatedev/restate-sdk-shared-core-native-wasm32-wasip1": "workspace:*"
   },
   "typesVersions": {
     "*": {
