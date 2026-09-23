@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@restatedev/restate-sdk": "workspace:*",
-    "@restatedev/restate-sdk-shared-core-native-wasm32-wasip1": "workspace:*",
+    "@restatedev/restate-sdk-shared-core-wasm32-wasip1": "workspace:*",
     "@restatedev/restate-sdk-zod": "workspace:*",
     "zod": "catalog:"
   },

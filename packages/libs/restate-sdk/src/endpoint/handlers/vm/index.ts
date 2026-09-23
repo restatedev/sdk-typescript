@@ -13,7 +13,7 @@
  * Shared-core loader for Node.js / Deno / Bun.
  *
  * The Restate shared core is a Rust crate compiled with napi-rs. Here we load its **native addon**
- * (`@restatedev/restate-sdk-shared-core-native`). This is the default target of the `#vm` subpath
+ * (`@restatedev/restate-sdk-shared-core`). This is the default target of the `#vm` subpath
  * import; on Cloudflare Workers / edge the `workerd` / `worker` / `edge-light` condition resolves
  * `#vm` to `./index.workerd.js` instead, which runs the same crate compiled to wasm.
  *
@@ -23,13 +23,13 @@
  */
 
 import { createRequire } from "node:module";
-import type * as Native from "@restatedev/restate-sdk-shared-core-native";
+import type * as Native from "@restatedev/restate-sdk-shared-core";
 import { fatal, vm_log } from "../core_logging.js";
 
 /** The shared-core surface (the native `.d.ts` already declares `registerLogCallbacks`). */
 type SharedCore = typeof Native;
 
-const NATIVE_PACKAGE = "@restatedev/restate-sdk-shared-core-native";
+const NATIVE_PACKAGE = "@restatedev/restate-sdk-shared-core";
 
 function loadSharedCore(): SharedCore {
   // Always go through `createRequire` (not a bare `require`): a bundler would otherwise rewrite
@@ -85,7 +85,7 @@ export type {
   FailureMetadata,
   Run,
   SendHandle,
-} from "@restatedev/restate-sdk-shared-core-native";
+} from "@restatedev/restate-sdk-shared-core";
 
 // Externally-tagged unions the napi binding types as `any` / `unknown`; declared here to match the
 // Rust surface (see the shared-core crate).

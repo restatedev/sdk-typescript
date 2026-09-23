@@ -101,9 +101,9 @@ importers:
       '@restatedev/restate-sdk':
         specifier: workspace:*
         version: link:../../libs/restate-sdk
-      '@restatedev/restate-sdk-shared-core-native-wasm32-wasip1':
+      '@restatedev/restate-sdk-shared-core-wasm32-wasip1':
         specifier: workspace:*
-        version: link:../../libs/restate-sdk-shared-core-native-wasm32-wasip1
+        version: link:../../libs/restate-sdk-shared-core-wasm32-wasip1
       '@restatedev/restate-sdk-zod':
         specifier: workspace:*
         version: link:../../libs/restate-sdk-zod
@@ -221,16 +221,16 @@ importers:
         specifier: workspace:*
         version: link:../restate-sdk-core
     devDependencies:
-      '@restatedev/restate-sdk-shared-core-native-wasm32-wasip1':
+      '@restatedev/restate-sdk-shared-core-wasm32-wasip1':
         specifier: workspace:*
-        version: link:../restate-sdk-shared-core-native-wasm32-wasip1
+        version: link:../restate-sdk-shared-core-wasm32-wasip1
       '@types/aws-lambda':
         specifier: ^8.10.115
         version: 8.10.161
     optionalDependencies:
-      '@restatedev/restate-sdk-shared-core-native':
+      '@restatedev/restate-sdk-shared-core':
         specifier: workspace:*
-        version: link:../restate-sdk-shared-core-native
+        version: link:../restate-sdk-shared-core
 
   packages/libs/restate-sdk-clients:
     dependencies:
@@ -320,7 +320,7 @@ importers:
         specifier: ^11.12.0
         version: 11.13.0
 
-  packages/libs/restate-sdk-shared-core-native:
+  packages/libs/restate-sdk-shared-core:
     devDependencies:
       '@emnapi/core':
         specifier: 2.0.0-alpha.5
@@ -338,7 +338,7 @@ importers:
         specifier: 2.0.0-alpha.5
         version: 2.0.0-alpha.5
 
-  packages/libs/restate-sdk-shared-core-native-wasm32-wasip1:
+  packages/libs/restate-sdk-shared-core-wasm32-wasip1:
     dependencies:
       '@emnapi/core':
         specifier: ^1.11.3

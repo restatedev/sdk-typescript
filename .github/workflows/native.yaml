@@ -1,11 +1,11 @@
 name: Native build
 
-# Builds the napi-rs shared-core addon (packages/libs/restate-sdk-shared-core-native) for every
+# Builds the napi-rs shared-core addon (packages/libs/restate-sdk-shared-core) for every
 # supported platform and, on release, publishes the per-platform npm packages plus the main
-# `@restatedev/restate-sdk-shared-core-native` package (with their optionalDependencies wired up by
+# `@restatedev/restate-sdk-shared-core` package (with their optionalDependencies wired up by
 # `napi prepublish`).
 #
-# The Cloudflare/edge wasm (`@restatedev/restate-sdk-shared-core-native-wasm32-wasip1`) is NOT built
+# The Cloudflare/edge wasm (`@restatedev/restate-sdk-shared-core-wasm32-wasip1`) is NOT built
 # here: its artifacts are committed in the workspace and it is published like the other JS libs.
 
 on:
@@ -25,7 +25,7 @@ on:
         required: false
 
 env:
-  NATIVE_DIR: packages/libs/restate-sdk-shared-core-native
+  NATIVE_DIR: packages/libs/restate-sdk-shared-core
 
 jobs:
   build:
@@ -43,14 +43,8 @@ jobs:
             target: aarch64-unknown-linux-gnu
             build: napi build --platform --release --no-const-enum --js index.cjs --target aarch64-unknown-linux-gnu --use-napi-cross
           - host: macos-latest
-            target: x86_64-apple-darwin
-            build: napi build --platform --release --no-const-enum --js index.cjs --target x86_64-apple-darwin
-          - host: macos-latest
             target: aarch64-apple-darwin
             build: napi build --platform --release --no-const-enum --js index.cjs --target aarch64-apple-darwin
-          - host: windows-latest
-            target: x86_64-pc-windows-msvc
-            build: napi build --platform --release --no-const-enum --js index.cjs --target x86_64-pc-windows-msvc
     steps:
       - uses: actions/checkout@v4
 

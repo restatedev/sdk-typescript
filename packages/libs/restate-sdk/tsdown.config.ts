@@ -25,7 +25,7 @@ export default defineConfig({
     // (native on Node/Deno/Bun, wasm on workerd/edge). Never bundled.
     "#vm",
     // Native shared-core addon: loaded at runtime via createRequire, never bundled.
-    "@restatedev/restate-sdk-shared-core-native",
+    "@restatedev/restate-sdk-shared-core",
     // Node.js built-in modules
     "http2",
     "node:module",

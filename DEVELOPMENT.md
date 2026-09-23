@@ -14,7 +14,7 @@ packages/
 │   ├── restate-sdk/               # Main SDK
 │   ├── restate-sdk-clients/       # Client library
 │   ├── restate-sdk-core/          # Core functionality
-│   ├── restate-sdk-shared-core-native/  # napi-rs shared core (native .node + wasm for edge)
+│   ├── restate-sdk-shared-core/  # napi-rs shared core (native .node + wasm for edge)
 │   ├── restate-sdk-testcontainers/     # Testing utilities
 │   └── restate-sdk-zod/           # Zod integration
 ├── examples/                       # Example applications
@@ -311,17 +311,22 @@ Path mappings are auto-generated when packages are created/deleted.
 - **Private packages** are source-only and get bundled into public packages automatically
 - Only non-private packages in `packages/libs/` are published
 
-### Building the Shared Core (WASM)
+### Building the Shared Core
 
-The SDK includes Rust/WASM bindings in `sdk-shared-core-wasm-bindings/`. Most contributors don't need to rebuild this, but if you're modifying the shared core:
+The shared core is the napi-rs crate in `packages/libs/restate-sdk-shared-core/`:
+
+- **Node/Deno/Bun** load the native `.node` addon. It's built by the package's own `build` (`napi build`), and shipped in CI as per-platform npm packages.
+- **Cloudflare Workers / edge** load the same crate compiled to threadless `wasm32-wasip1`, published as `@restatedev/restate-sdk-shared-core-wasm32-wasip1`. Its artifacts (the `.wasm` + loaders) are **committed to the repo**, so contributors only need to rebuild them when the Rust source changes:
 
 ```bash
 pnpm build:core
 ```
 
+This runs `napi build --target wasm32-wasip1` straight into the wasm package's directory; commit the regenerated artifacts.
+
 **Prerequisites:**
 - [Rust](https://www.rust-lang.org/tools/install) (version specified in `rust-toolchain.toml`)
-- [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/) - install via `cargo install wasm-pack`
+- The `wasm32-wasip1` target: `rustup target add wasm32-wasip1`
 
 **macOS Note:** If you encounter C compiler errors (from the `ring` crate), install LLVM via Homebrew and set the compiler paths:
 

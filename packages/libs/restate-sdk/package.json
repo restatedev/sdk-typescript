@@ -71,19 +71,19 @@
     "@restatedev/restate-sdk-core": "workspace:*"
   },
   "optionalDependencies": {
-    "@restatedev/restate-sdk-shared-core-native": "workspace:*"
+    "@restatedev/restate-sdk-shared-core": "workspace:*"
   },
   "peerDependencies": {
-    "@restatedev/restate-sdk-shared-core-native-wasm32-wasip1": "workspace:*"
+    "@restatedev/restate-sdk-shared-core-wasm32-wasip1": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@restatedev/restate-sdk-shared-core-native-wasm32-wasip1": {
+    "@restatedev/restate-sdk-shared-core-wasm32-wasip1": {
       "optional": true
     }
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.115",
-    "@restatedev/restate-sdk-shared-core-native-wasm32-wasip1": "workspace:*"
+    "@restatedev/restate-sdk-shared-core-wasm32-wasip1": "workspace:*"
   },
   "typesVersions": {
     "*": {

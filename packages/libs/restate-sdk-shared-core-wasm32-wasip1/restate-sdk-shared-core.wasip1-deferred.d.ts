@@ -1,4 +1,4 @@
-export type WasiBinding = typeof import('./restate-sdk-shared-core-native.wasip1.cjs')
+export type WasiBinding = typeof import('./restate-sdk-shared-core.wasip1.cjs')
 
 export type WasiModuleInput =
   | WebAssembly.Module

@@ -175,7 +175,7 @@ function __napiStampBindingTarget(exportsObject, target) {
 /**
  * Deferred, workerd-safe instantiation: no top-level I/O, no compile-from-bytes.
  * Accepts ONLY a precompiled WebAssembly.Module, or a Promise resolving to one
- * (e.g. `import mod from './restate-sdk-shared-core-native.wasm32-wasip1.wasm'` under a CompiledWasm
+ * (e.g. `import mod from './restate-sdk-shared-core.wasm32-wasip1.wasm'` under a CompiledWasm
  * module rule / wrangler module import). Byte buffers, URLs and Response
  * objects are rejected: they require dynamic Wasm compilation, which
  * Cloudflare Workers disallows.
@@ -190,7 +190,7 @@ async function __resolveModule(__wasmInput) {
   } catch {
     throw new TypeError(
       "instantiate() and createInstance() expect a precompiled WebAssembly.Module (or a Promise resolving to one), " +
-        "e.g. import mod from './restate-sdk-shared-core-native.wasm32-wasip1.wasm' under a CompiledWasm module rule / wrangler module import. " +
+        "e.g. import mod from './restate-sdk-shared-core.wasm32-wasip1.wasm' under a CompiledWasm module rule / wrangler module import. " +
         "Byte buffers, URLs and Response objects require dynamic Wasm compilation, which Cloudflare Workers disallows.",
     )
   }

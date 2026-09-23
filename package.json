@@ -41,7 +41,7 @@
     "generate:configs": "node scripts/generate-example-configs.mjs",
     "deps:check": "pnpm outdated",
     "deps:update": "pnpm update --latest --recursive",
-    "build:core": "./.tools/build-core.sh",
+    "build:core": "pnpm --filter @restatedev/restate-sdk-shared-core run build:wasm",
     "postbuild:core": "pnpm format"
   },
   "devDependencies": {

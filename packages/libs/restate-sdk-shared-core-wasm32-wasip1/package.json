@@ -1,0 +1,56 @@
+{
+  "name": "@restatedev/restate-sdk-shared-core-wasm32-wasip1",
+  "version": "0.0.0",
+  "description": "WebAssembly (wasm32-wasip1) build of the Restate SDK shared core, for Cloudflare Workers / edge runtimes",
+  "author": "Restate Developers",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/restatedev/sdk-typescript.git"
+  },
+  "type": "module",
+  "main": "restate-sdk-shared-core.wasip1.cjs",
+  "types": "restate-sdk-shared-core.wasip1.d.cts",
+  "browser": "restate-sdk-shared-core.wasip1-browser.js",
+  "exports": {
+    ".": {
+      "types": "./restate-sdk-shared-core.wasip1.d.cts",
+      "browser": "./restate-sdk-shared-core.wasip1-browser.js",
+      "require": "./restate-sdk-shared-core.wasip1.cjs",
+      "default": "./restate-sdk-shared-core.wasip1.cjs"
+    },
+    "./workerd": {
+      "types": "./restate-sdk-shared-core.wasip1-deferred.d.ts",
+      "default": "./restate-sdk-shared-core.wasip1-deferred.js"
+    },
+    "./wasm": {
+      "types": "./restate-sdk-shared-core.wasm32-wasip1.wasm.d.ts",
+      "default": "./restate-sdk-shared-core.wasm32-wasip1.wasm"
+    },
+    "./wasm.wasm": {
+      "types": "./restate-sdk-shared-core.wasm32-wasip1.wasm.d.ts",
+      "default": "./restate-sdk-shared-core.wasm32-wasip1.wasm"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "restate-sdk-shared-core.wasm32-wasip1.wasm",
+    "restate-sdk-shared-core.wasip1.cjs",
+    "restate-sdk-shared-core.wasip1.d.cts",
+    "restate-sdk-shared-core.wasip1-browser.js",
+    "restate-sdk-shared-core.wasip1-deferred.js",
+    "restate-sdk-shared-core.wasip1-deferred.d.ts",
+    "restate-sdk-shared-core.wasm32-wasip1.wasm.d.ts"
+  ],
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=23.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@napi-rs/wasm-runtime": "^1.2.4",
+    "@emnapi/core": "^1.11.3",
+    "@emnapi/runtime": "^1.11.3"
+  }
+}

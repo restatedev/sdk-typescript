@@ -14,15 +14,15 @@
 //
 // These runtimes have no native addon; instead we run the SAME napi crate compiled to threadless
 // `wasm32-wasip1`, instantiated on workerd via napi-rs's deferred loader (`WebAssembly.instantiate`).
-// The wasm + its loader live in the optional `@restatedev/restate-sdk-shared-core-native-wasm32-wasip1`
+// The wasm + its loader live in the optional `@restatedev/restate-sdk-shared-core-wasm32-wasip1`
 // package (edge users install it; node users don't). Its `./wasm` export is the precompiled
 // `WebAssembly.Module` (CompiledWasm module rule), and `./workerd` is napi's deferred loader.
 // `instantiate()` is async, so this module uses top-level await to prime the binding once, before
 // any request handler runs.
 // `/wasm.wasm` (not `/wasm`) so the import specifier ends in `.wasm` and bundlers apply their
 // CompiledWasm module rule (wrangler resolves it to a precompiled `WebAssembly.Module`).
-import mod from "@restatedev/restate-sdk-shared-core-native-wasm32-wasip1/wasm.wasm";
-import { instantiate } from "@restatedev/restate-sdk-shared-core-native-wasm32-wasip1/workerd";
+import mod from "@restatedev/restate-sdk-shared-core-wasm32-wasip1/wasm.wasm";
+import { instantiate } from "@restatedev/restate-sdk-shared-core-wasm32-wasip1/workerd";
 import { fatal, vm_log } from "../core_logging.js";
 
 const __raw = await instantiate(mod);

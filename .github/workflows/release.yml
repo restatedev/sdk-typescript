@@ -128,7 +128,7 @@ jobs:
         run: pnpm build
 
       - name: Publish snapshot
-        run: pnpm --filter "./packages/libs/**" --filter "!@restatedev/restate-sdk-shared-core-native" publish --tag "${{ steps.snapshot.outputs.npm_tag }}" --access public --no-git-checks --provenance
+        run: pnpm --filter "./packages/libs/**" --filter "!@restatedev/restate-sdk-shared-core" publish --tag "${{ steps.snapshot.outputs.npm_tag }}" --access public --no-git-checks --provenance
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -163,7 +163,7 @@ jobs:
           for pkg in packages/libs/*/package.json; do
             # The native addon is published by the native.yaml workflow (per-platform packages),
             # which sets its version; skip it here.
-            if [ "$(jq -r '.name' "$pkg")" = "@restatedev/restate-sdk-shared-core-native" ]; then continue; fi
+            if [ "$(jq -r '.name' "$pkg")" = "@restatedev/restate-sdk-shared-core" ]; then continue; fi
             PKG_VERSION=$(jq -r '.version' "$pkg")
             if [ "$PKG_VERSION" != "$VERSION" ]; then
               echo "::error::$pkg has version $PKG_VERSION, expected $VERSION. Create the release tag with .tools/prepare-release.sh"
@@ -200,7 +200,7 @@ jobs:
 
       # Already published packages are skipped, so this is safe to re-run.
       - name: Publish to npm
-        run: pnpm -r --filter "./packages/libs/**" --filter "!@restatedev/restate-sdk-shared-core-native" publish --tag "${{ steps.version.outputs.npm_tag }}" --access public --no-git-checks --provenance
+        run: pnpm -r --filter "./packages/libs/**" --filter "!@restatedev/restate-sdk-shared-core" publish --tag "${{ steps.version.outputs.npm_tag }}" --access public --no-git-checks --provenance
 
       - name: Create GitHub release
         env:

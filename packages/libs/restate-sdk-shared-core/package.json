@@ -1,5 +1,5 @@
 {
-  "name": "@restatedev/restate-sdk-shared-core-native",
+  "name": "@restatedev/restate-sdk-shared-core",
   "version": "0.0.0",
   "description": "napi-rs native build of the Restate SDK shared core (Node.js/Deno/Bun)",
   "author": "Restate Developers",
@@ -15,13 +15,11 @@
     "access": "public"
   },
   "napi": {
-    "binaryName": "restate-sdk-shared-core-native",
+    "binaryName": "restate-sdk-shared-core",
     "targets": [
       "x86_64-unknown-linux-gnu",
       "aarch64-unknown-linux-gnu",
-      "x86_64-apple-darwin",
-      "aarch64-apple-darwin",
-      "x86_64-pc-windows-msvc"
+      "aarch64-apple-darwin"
     ]
   },
   "files": [
@@ -32,7 +30,7 @@
   "scripts": {
     "_build": "napi build --platform --release --no-const-enum --js index.cjs",
     "build:debug": "napi build --platform --no-const-enum --js index.cjs",
-    "build:wasm": "napi build --target wasm32-wasip1 --release --no-const-enum -o ../restate-sdk-shared-core-native-wasm32-wasip1",
+    "build:wasm": "napi build --target wasm32-wasip1 --release --no-const-enum -o ../restate-sdk-shared-core-wasm32-wasip1",
     "prepublishOnly": "napi prepublish -t npm --skip-gh-release"
   },
   "devDependencies": {
