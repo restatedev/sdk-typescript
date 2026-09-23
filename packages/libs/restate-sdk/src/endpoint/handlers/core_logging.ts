@@ -22,11 +22,11 @@ export function vm_log(
     const logger = (loggerId && invocationLoggers.get(loggerId)) || undefined;
     const str = logsTextDecoder.decode(strBytes);
     if (logger !== undefined) {
-      logger.logForLevel(wasmLogLevelToRestateLogLevel(level), str);
+      logger.logForLevel(coreLogLevelToRestateLogLevel(level), str);
     } else {
       defaultLoggerTransport(
         {
-          level: wasmLogLevelToRestateLogLevel(level),
+          level: coreLogLevelToRestateLogLevel(level),
           replaying: false,
           source: LogSource.JOURNAL,
         },
@@ -85,7 +85,7 @@ export function destroyLogger(loggerId: number) {
   invocationLoggers.delete(loggerId);
 }
 
-function wasmLogLevelToRestateLogLevel(level: number): RestateLogLevel {
+function coreLogLevelToRestateLogLevel(level: number): RestateLogLevel {
   switch (level) {
     case 0:
       return RestateLogLevel.TRACE;

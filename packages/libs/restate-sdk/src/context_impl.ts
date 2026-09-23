@@ -715,17 +715,17 @@ export class ContextImpl
     const serde = options?.serde ?? this.defaultSerde;
 
     // Prepare the handle
-    let wasmRun: vm.Run;
+    let coreRun: vm.Run;
     try {
-      wasmRun = this.coreVm.sys_run(name ?? "");
+      coreRun = this.coreVm.sys_run(name ?? "");
     } catch (e) {
       this.abortAttempt(e);
       return ConstRestatePromise.pending();
     }
-    const handle = wasmRun.handle;
+    const handle = coreRun.handle;
     const commandIndex = this.coreVm.last_command_index();
 
-    if (!wasmRun.replayed) {
+    if (!coreRun.replayed) {
       // Let's prepare the run task only if the run wasnt replayed.
       const doRun: () => Promise<any> = async () => {
         // Execute the user code, wrapping with run interceptor hooks
@@ -927,7 +927,7 @@ export class ContextImpl
       CommandType.CompleteAwakeable,
       () => {},
       (vm) => {
-        vm.sys_complete_awakeable_failure(id, toWasmFailure(reason));
+        vm.sys_complete_awakeable_failure(id, toCoreFailure(reason));
       }
     );
   }
@@ -1073,7 +1073,7 @@ export class ContextImpl
   }
 }
 
-function toWasmFailure(reason: string | TerminalError): vm.Failure {
+function toCoreFailure(reason: string | TerminalError): vm.Failure {
   if (typeof reason === "string") {
     return {
       code: UNKNOWN_ERROR_CODE,
@@ -1159,7 +1159,7 @@ class SignalReferenceImpl<T> implements SignalReference<T> {
         vm.sys_complete_signal_failure(
           this.invocationId,
           this.name,
-          toWasmFailure(reason)
+          toCoreFailure(reason)
         );
       }
     );

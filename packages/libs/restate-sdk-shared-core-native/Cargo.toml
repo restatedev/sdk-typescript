@@ -22,7 +22,6 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["f
 napi-build = "2"
 
 [profile.release]
-opt-level = 2
-# LTO disabled during development for faster builds; re-enable (lto = true, opt-level = 3) for publishing.
-lto = false
+opt-level = 3
+lto = true
 # Keep unwind (NOT abort): napi-rs catches panics at the FFI boundary and converts them to JS errors.

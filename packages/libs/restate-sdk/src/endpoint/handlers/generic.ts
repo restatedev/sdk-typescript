@@ -113,7 +113,7 @@ class RestateHandlerImpl implements RestateHandler {
 
     // Set the logging level in the shared core too!
     vm.set_log_level(
-      restateLogLevelToWasmLogLevel(DEFAULT_CONSOLE_LOGGER_LOG_LEVEL)
+      restateLogLevelToCoreLogLevel(DEFAULT_CONSOLE_LOGGER_LOG_LEVEL)
     );
   }
 
@@ -296,11 +296,11 @@ class RestateInvokeResponse implements RestateResponse {
       );
     this.coreVm = new vm.VM(
       vmHeaders,
-      restateLogLevelToWasmLogLevel(DEFAULT_CONSOLE_LOGGER_LOG_LEVEL),
+      restateLogLevelToCoreLogLevel(DEFAULT_CONSOLE_LOGGER_LOG_LEVEL),
       this.loggerId,
       isJournalCodecDefined,
       handler.executionOptions.explicitCancellation ?? false,
-      onJournalMismatchErrorsToWasm(
+      onJournalMismatchErrorsToCore(
         handler.executionOptions.onJournalMismatchErrors
       ),
       handler.executionOptions.explicitRecovery ?? false
@@ -832,7 +832,7 @@ function isDefined<T>(value: T | undefined | null): value is T {
 
 // -- Logging utils -----------------------------------------------------------
 
-function restateLogLevelToWasmLogLevel(level: RestateLogLevel): vm.LogLevel {
+function restateLogLevelToCoreLogLevel(level: RestateLogLevel): vm.LogLevel {
   switch (level) {
     case RestateLogLevel.TRACE:
       return vm.LogLevel.TRACE;
@@ -847,7 +847,7 @@ function restateLogLevelToWasmLogLevel(level: RestateLogLevel): vm.LogLevel {
   }
 }
 
-function onJournalMismatchErrorsToWasm(
+function onJournalMismatchErrorsToCore(
   behavior: "retry" | "pause" | "fail" | undefined
 ): vm.JournalMismatchBehavior {
   switch (behavior) {
