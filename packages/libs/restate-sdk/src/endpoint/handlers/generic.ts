@@ -31,7 +31,7 @@ import { X_RESTATE_SERVER } from "../../user_agent.js";
 import { CommandError, ContextImpl } from "../../context_impl.js";
 import { restoreError, sanitizeError } from "../../error_sanitization.js";
 import type { InvocationId, Request } from "../../context.js";
-import * as vm from "./vm/sdk_shared_core_wasm_bindings.js";
+import * as vm from "#vm";
 import { HandlerKind } from "../../types/rpc.js";
 import { createLogger, type Logger } from "../../logging/logger.js";
 import { DEFAULT_CONSOLE_LOGGER_LOG_LEVEL } from "../../logging/console_logger_transport.js";
@@ -89,7 +89,7 @@ export function createRestateHandler(
  * This is the RestateHandler implementation
  */
 class RestateHandlerImpl implements RestateHandler {
-  private readonly identityVerifier?: vm.WasmIdentityVerifier;
+  private readonly identityVerifier?: vm.IdentityVerifier;
 
   constructor(
     readonly endpoint: Endpoint,
@@ -108,12 +108,12 @@ class RestateHandlerImpl implements RestateHandler {
       this.endpoint.rlog.info(
         `Validating requests using signing keys [${this.endpoint.keySet}]`
       );
-      this.identityVerifier = new vm.WasmIdentityVerifier(this.endpoint.keySet);
+      this.identityVerifier = new vm.IdentityVerifier(this.endpoint.keySet);
     }
 
     // Set the logging level in the shared core too!
     vm.set_log_level(
-      restateLogLevelToWasmLogLevel(DEFAULT_CONSOLE_LOGGER_LOG_LEVEL)
+      restateLogLevelToCoreLogLevel(DEFAULT_CONSOLE_LOGGER_LOG_LEVEL)
     );
   }
 
@@ -207,8 +207,7 @@ class RestateHandlerImpl implements RestateHandler {
     const vmHeaders = Object.entries(headers)
       .filter(([, v]) => v !== undefined)
       .map(
-        ([k, v]) =>
-          new vm.WasmHeader(k, v instanceof Array ? v[0]! : (v as string))
+        ([k, v]) => new vm.Header(k, v instanceof Array ? v[0]! : (v as string))
       );
 
     try {
@@ -271,7 +270,7 @@ class RestateInvokeResponse implements RestateResponse {
 
   private readonly loggerId: number;
   private vmLogger: Logger;
-  private readonly coreVm: vm.WasmVM;
+  private readonly coreVm: vm.VM;
 
   constructor(
     private readonly service: Component,
@@ -291,16 +290,15 @@ class RestateInvokeResponse implements RestateResponse {
     const vmHeaders = Object.entries(this.attemptHeaders)
       .filter(([, v]) => v !== undefined)
       .map(
-        ([k, v]) =>
-          new vm.WasmHeader(k, v instanceof Array ? v[0]! : (v as string))
+        ([k, v]) => new vm.Header(k, v instanceof Array ? v[0]! : (v as string))
       );
-    this.coreVm = new vm.WasmVM(
+    this.coreVm = new vm.VM(
       vmHeaders,
-      restateLogLevelToWasmLogLevel(DEFAULT_CONSOLE_LOGGER_LOG_LEVEL),
+      restateLogLevelToCoreLogLevel(DEFAULT_CONSOLE_LOGGER_LOG_LEVEL),
       this.loggerId,
       isJournalCodecDefined,
       handler.executionOptions.explicitCancellation ?? false,
-      onJournalMismatchErrorsToWasm(
+      onJournalMismatchErrorsToCore(
         handler.executionOptions.onJournalMismatchErrors
       ),
       handler.executionOptions.explicitRecovery ?? false
@@ -526,7 +524,7 @@ class RestateInvokeResponse implements RestateResponse {
 }
 
 async function bufferJournalReplayInCoreVm(
-  coreVm: vm.WasmVM,
+  coreVm: vm.VM,
   inputReader: InputReader
 ) {
   while (!coreVm.is_ready_to_execute()) {
@@ -686,7 +684,7 @@ function notifyError(
 }
 
 async function flushAndClose(
-  coreVm: vm.WasmVM,
+  coreVm: vm.VM,
   vmLogger: Logger,
   inputReaderGetter: Promise<InputReader>,
   outputWriter: OutputWriter
@@ -832,7 +830,7 @@ function isDefined<T>(value: T | undefined | null): value is T {
 
 // -- Logging utils -----------------------------------------------------------
 
-function restateLogLevelToWasmLogLevel(level: RestateLogLevel): vm.LogLevel {
+function restateLogLevelToCoreLogLevel(level: RestateLogLevel): vm.LogLevel {
   switch (level) {
     case RestateLogLevel.TRACE:
       return vm.LogLevel.TRACE;
@@ -847,16 +845,16 @@ function restateLogLevelToWasmLogLevel(level: RestateLogLevel): vm.LogLevel {
   }
 }
 
-function onJournalMismatchErrorsToWasm(
+function onJournalMismatchErrorsToCore(
   behavior: "retry" | "pause" | "fail" | undefined
-): vm.WasmJournalMismatchBehavior {
+): vm.JournalMismatchBehavior {
   switch (behavior) {
     case "pause":
-      return vm.WasmJournalMismatchBehavior.Pause;
+      return vm.JournalMismatchBehavior.Pause;
     case "fail":
-      return vm.WasmJournalMismatchBehavior.Fail;
+      return vm.JournalMismatchBehavior.Fail;
     case "retry":
     case undefined:
-      return vm.WasmJournalMismatchBehavior.Retry;
+      return vm.JournalMismatchBehavior.Retry;
   }
 }

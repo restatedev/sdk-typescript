@@ -1,0 +1,6 @@
+# The published artifacts (the `files` list in package.json) are committed so the package is usable
+# without the wasi build toolchain. Ignore the build extras that are NOT published.
+*.debug.wasm
+browser.js
+index.d.ts
+*.map

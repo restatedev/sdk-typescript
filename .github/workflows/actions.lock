@@ -67,6 +67,13 @@ workflows:
         - 'pnpm/action-setup@v4.3.0'
         - 'restatedev/e2e@v2.3'
         - 'warpbuilds/cache@v1.4.13'
+    '.github/workflows/native.yaml':
+        - 'actions/cache@v4.3.0'
+        - 'actions/checkout@v4.4.0'
+        - 'actions/setup-node@v4.4.0'
+        - 'actions/upload-artifact@v4.6.2'
+        - 'dtolnay/rust-toolchain@stable'
+        - 'pnpm/action-setup@v4.3.0'
     '.github/workflows/pullfrog.yml':
         - 'actions/checkout@v6.1.0'
         - 'actions/setup-node@v4.4.0'
@@ -80,6 +87,7 @@ workflows:
         - 'pnpm/action-setup@v4.3.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v4.4.0'
+        - 'actions/download-artifact@v8.0.2'
         - 'actions/setup-node@v4.4.0'
         - 'pnpm/action-setup@v4.3.0'
     '.github/workflows/test.yml':
@@ -90,6 +98,11 @@ workflows:
         - 'pnpm/action-setup@v4.3.0'
     '.github/workflows/verify-lockfile.yml': []
 dependencies:
+    'actions/cache@v4.3.0':
+        ref: 'v4.3.0'
+        commit: 'sha1-0057852bfaa89a56745cba8c7296529d2fc39830'
+        owner_id: 44036562
+        repo_id: 215566462
     'actions/checkout@v4.4.0':
         ref: 'v4.4.0'
         commit: 'sha1-11d5960a326750d5838078e36cf38b85af677262'
@@ -182,6 +195,11 @@ dependencies:
         commit: 'sha1-c7c53464625b32c7a7e944ae62b3e17d2b600130'
         owner_id: 5429470
         repo_id: 288487894
+    'dtolnay/rust-toolchain@stable':
+        ref: 'stable'
+        commit: 'sha1-39008827e6b4319a349e9a42dfc90579dd25f1ca'
+        owner_id: 1940490
+        repo_id: 260749683
     'enricomi/publish-unit-test-result-action@v2':
         ref: 'v2'
         commit: 'sha1-7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d'

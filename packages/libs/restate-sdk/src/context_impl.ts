@@ -31,13 +31,8 @@ import type {
   SignalReference,
   WorkflowContext,
 } from "./context.js";
-import type * as vm from "./endpoint/handlers/vm/sdk_shared_core_wasm_bindings.js";
-import {
-  WasmCommandType,
-  WasmHeader,
-  WasmInput,
-  WasmVM,
-} from "./endpoint/handlers/vm/sdk_shared_core_wasm_bindings.js";
+import type * as vm from "#vm";
+import { CommandType, Header, Input, VM } from "#vm";
 import {
   ensureError,
   INTERNAL_ERROR_CODE,
@@ -88,9 +83,9 @@ type ClientTarget = {
   _kind?: "service" | "object" | "workflow";
 };
 
-function toWasmFailureMetadata(
+function toCoreFailureMetadata(
   metadata?: Record<string, string>
-): vm.WasmFailureMetadata[] {
+): vm.FailureMetadata[] {
   return Object.entries(metadata ?? {}).map(([key, value]) => ({
     key,
     value,
@@ -101,12 +96,12 @@ function toWasmFailureMetadata(
  * Build the retryable failure to propose to the VM for a failed `ctx.run` attempt.
  * Code and metadata are propagated to the terminal failure, if the retry policy gives up.
  */
-function toWasmRetryableFailure(err: Error): vm.WasmRetryableFailure {
+function toCoreRetryableFailure(err: Error): vm.RetryableFailure {
   return {
     code: err instanceof RestateError ? err.code : INTERNAL_ERROR_CODE,
     message: err.message,
     stacktrace: err.stack,
-    metadata: toWasmFailureMetadata(
+    metadata: toCoreFailureMetadata(
       err instanceof RetryableError ? err.metadata : undefined
     ),
   };
@@ -145,8 +140,8 @@ export class ContextImpl
   private readonly trackedInvocationIdPromises?: SingleRestatePromise<string>[];
 
   constructor(
-    readonly coreVm: WasmVM,
-    input: WasmInput,
+    readonly coreVm: VM,
+    input: Input,
     public readonly console: Console,
     public readonly handlerKind: HandlerKind,
     readonly vmLogger: Console,
@@ -211,7 +206,7 @@ export class ContextImpl
 
   private _cancel(invocationId: string): void {
     this.processNonCompletableEntry(
-      WasmCommandType.CancelInvocation,
+      CommandType.CancelInvocation,
       () => {},
       (vm) => vm.sys_cancel_invocation(invocationId)
     );
@@ -219,7 +214,7 @@ export class ContextImpl
 
   attach<T>(invocationId: InvocationId, serde?: Serde<T>): RestatePromise<T> {
     return this.processCompletableEntry(
-      WasmCommandType.AttachInvocation,
+      CommandType.AttachInvocation,
       () => {},
       (vm) => vm.sys_attach_invocation(invocationId),
       SuccessWithSerde(serde ?? this.defaultSerde, this.journalValueCodec),
@@ -232,7 +227,7 @@ export class ContextImpl
     serde?: Serde<T>
   ): RestatePromise<InvocationOutput<T>> {
     return this.processCompletableEntry(
-      WasmCommandType.GetInvocationOutput,
+      CommandType.GetInvocationOutput,
       () => {},
       (vm) => vm.sys_get_invocation_output(invocationId),
       (value, prom) => {
@@ -280,7 +275,7 @@ export class ContextImpl
     options?: EntryOptions
   ): RestatePromise<T | null> {
     return this.processCompletableEntry(
-      WasmCommandType.GetState,
+      CommandType.GetState,
       () => {},
       (vm) => vm.sys_get_state(name, options?.name),
       VoidAsNull,
@@ -339,7 +334,7 @@ export class ContextImpl
 
   public stateKeys(options?: EntryOptions): RestatePromise<Array<string>> {
     return this.processCompletableEntry(
-      WasmCommandType.GetStateKeys,
+      CommandType.GetStateKeys,
       () => {},
       (vm) => vm.sys_get_state_keys(options?.name),
       StateKeys
@@ -353,7 +348,7 @@ export class ContextImpl
     options?: EntryOptions
   ): void {
     this.processNonCompletableEntry(
-      WasmCommandType.SetState,
+      CommandType.SetState,
       () =>
         this.journalValueCodec.encode(
           (serde ?? this.defaultSerde).serialize(value)
@@ -364,7 +359,7 @@ export class ContextImpl
 
   public clear(name: string, options?: EntryOptions): void {
     this.processNonCompletableEntry(
-      WasmCommandType.ClearState,
+      CommandType.ClearState,
       () => {},
       (vm) => vm.sys_clear_state(name, options?.name)
     );
@@ -372,7 +367,7 @@ export class ContextImpl
 
   public clearAll(options?: EntryOptions): void {
     this.processNonCompletableEntry(
-      WasmCommandType.ClearAllState,
+      CommandType.ClearAllState,
       () => {},
       (vm) => vm.sys_clear_all_state(options?.name)
     );
@@ -394,7 +389,7 @@ export class ContextImpl
         requestSerde.serialize(call.parameter)
       );
     } catch (e) {
-      this.abortAttempt(e, WasmCommandType.Call);
+      this.abortAttempt(e, CommandType.Call);
       return Object.assign(ConstRestatePromise.pending<RES>(), {
         invocationId: pendingPromise<InvocationId>(),
       });
@@ -408,7 +403,7 @@ export class ContextImpl
         call.key,
         call.headers
           ? Object.entries(call.headers).map(
-              ([key, value]) => new WasmHeader(key, value)
+              ([key, value]) => new Header(key, value)
             )
           : [],
         call.idempotencyKey,
@@ -424,7 +419,7 @@ export class ContextImpl
         completeUsing(
           {
             command: {
-              type: WasmCommandType.Call,
+              type: CommandType.Call,
               index: commandIndex,
             },
           },
@@ -442,7 +437,7 @@ export class ContextImpl
         completeUsing(
           {
             command: {
-              type: WasmCommandType.Call,
+              type: CommandType.Call,
               index: commandIndex,
             },
           },
@@ -471,7 +466,7 @@ export class ContextImpl
         requestSerde.serialize(send.parameter)
       );
     } catch (e) {
-      this.abortAttempt(e, WasmCommandType.OneWayCall);
+      this.abortAttempt(e, CommandType.OneWayCall);
       return Object.assign(ConstRestatePromise.pending<void>(), {
         invocationId: pendingPromise<InvocationId>(),
       });
@@ -490,7 +485,7 @@ export class ContextImpl
         send.key,
         send.headers
           ? Object.entries(send.headers).map(
-              ([key, value]) => new WasmHeader(key, value)
+              ([key, value]) => new Header(key, value)
             )
           : [],
         delay !== undefined && delay > 0 ? BigInt(delay) : undefined,
@@ -508,7 +503,7 @@ export class ContextImpl
           completeUsing(
             {
               command: {
-                type: WasmCommandType.OneWayCall,
+                type: CommandType.OneWayCall,
                 index: commandIndex,
               },
             },
@@ -715,17 +710,17 @@ export class ContextImpl
     const serde = options?.serde ?? this.defaultSerde;
 
     // Prepare the handle
-    let wasmRun: vm.WasmRun;
+    let coreRun: vm.Run;
     try {
-      wasmRun = this.coreVm.sys_run(name ?? "");
+      coreRun = this.coreVm.sys_run(name ?? "");
     } catch (e) {
       this.abortAttempt(e);
       return ConstRestatePromise.pending();
     }
-    const handle = wasmRun.handle;
+    const handle = coreRun.handle;
     const commandIndex = this.coreVm.last_command_index();
 
-    if (!wasmRun.replayed) {
+    if (!coreRun.replayed) {
       // Let's prepare the run task only if the run wasnt replayed.
       const doRun: () => Promise<any> = async () => {
         // Execute the user code, wrapping with run interceptor hooks
@@ -749,7 +744,7 @@ export class ContextImpl
               this.coreVm.propose_run_completion_failure(handle, {
                 code: err.code,
                 message: err.message,
-                metadata: toWasmFailureMetadata(err.metadata),
+                metadata: toCoreFailureMetadata(err.metadata),
               });
             } else if (
               err instanceof RetryableError &&
@@ -759,7 +754,7 @@ export class ContextImpl
               // bounded by maxRetryAttempts/maxRetryDuration if set.
               this.coreVm.propose_run_completion_failure_transient_with_delay_override(
                 handle,
-                toWasmRetryableFailure(err),
+                toCoreRetryableFailure(err),
                 BigInt(attemptDuration),
                 BigInt(millisOrDurationToMillis(err.retryAfter)),
                 maxRetryAttempts,
@@ -770,7 +765,7 @@ export class ContextImpl
             } else if (err instanceof PauseError) {
               this.coreVm.propose_run_completion_failure_transient_with_pause(
                 handle,
-                toWasmRetryableFailure(err),
+                toCoreRetryableFailure(err),
                 BigInt(attemptDuration)
               );
             } else {
@@ -809,7 +804,7 @@ export class ContextImpl
               }
               this.coreVm.propose_run_completion_failure_transient(
                 handle,
-                toWasmRetryableFailure(err),
+                toCoreRetryableFailure(err),
                 BigInt(attemptDuration),
                 retryPolicy
               );
@@ -838,7 +833,7 @@ export class ContextImpl
       this,
       handle,
       completeUsing(
-        { command: { type: WasmCommandType.Run, index: commandIndex } },
+        { command: { type: CommandType.Run, index: commandIndex } },
         SuccessWithSerde(serde, this.journalValueCodec),
         Failure
       )
@@ -850,7 +845,7 @@ export class ContextImpl
     name?: string
   ): RestatePromise<void> {
     return this.processCompletableEntry(
-      WasmCommandType.Sleep,
+      CommandType.Sleep,
       () => {
         if (duration === undefined) {
           throw new Error(`Duration is undefined.`);
@@ -874,7 +869,7 @@ export class ContextImpl
     id: string;
     promise: RestatePromise<T>;
   } {
-    let awakeable: vm.WasmAwakeable;
+    let awakeable: vm.Awakeable;
     try {
       awakeable = this.coreVm.sys_awakeable();
     } catch (e) {
@@ -902,7 +897,7 @@ export class ContextImpl
 
   public resolveAwakeable<T>(id: string, payload?: T, serde?: Serde<T>): void {
     this.processNonCompletableEntry(
-      WasmCommandType.CompleteAwakeable,
+      CommandType.CompleteAwakeable,
       () => {
         // We coerce undefined to null as null can be stringified by JSON.stringify
         let value: Uint8Array;
@@ -924,10 +919,10 @@ export class ContextImpl
 
   public rejectAwakeable(id: string, reason: string | TerminalError): void {
     this.processNonCompletableEntry(
-      WasmCommandType.CompleteAwakeable,
+      CommandType.CompleteAwakeable,
       () => {},
       (vm) => {
-        vm.sys_complete_awakeable_failure(id, toWasmFailure(reason));
+        vm.sys_complete_awakeable_failure(id, toCoreFailure(reason));
       }
     );
   }
@@ -1006,9 +1001,9 @@ export class ContextImpl
   // -- Various private methods
 
   processNonCompletableEntry<T>(
-    commandType: vm.WasmCommandType,
+    commandType: vm.CommandType,
     prepare: () => T,
-    vmCall: (vm: vm.WasmVM, input: T) => void
+    vmCall: (vm: vm.VM, input: T) => void
   ) {
     let input;
     try {
@@ -1026,9 +1021,9 @@ export class ContextImpl
   }
 
   processCompletableEntry<T, U>(
-    commandType: vm.WasmCommandType,
+    commandType: vm.CommandType,
     prepare: () => T,
-    vmCall: (vm: vm.WasmVM, t: T) => number,
+    vmCall: (vm: vm.VM, t: T) => number,
     ...completers: Array<Completer>
   ): RestatePromise<U> {
     let input;
@@ -1062,7 +1057,7 @@ export class ContextImpl
     );
   }
 
-  abortAttempt(e: unknown, commandType?: WasmCommandType) {
+  abortAttempt(e: unknown, commandType?: CommandType) {
     // ensureError so interceptors always receive a proper Error,
     // not a raw VM object like { code, message }.
     this.invocationEndPromise.reject(
@@ -1073,7 +1068,7 @@ export class ContextImpl
   }
 }
 
-function toWasmFailure(reason: string | TerminalError): vm.WasmFailure {
+function toCoreFailure(reason: string | TerminalError): vm.Failure {
   if (typeof reason === "string") {
     return {
       code: UNKNOWN_ERROR_CODE,
@@ -1143,7 +1138,7 @@ class SignalReferenceImpl<T> implements SignalReference<T> {
 
   resolve(payload?: T): void {
     this.ctx.processNonCompletableEntry(
-      WasmCommandType.SendSignal,
+      CommandType.SendSignal,
       () =>
         this.ctx.journalValueCodec.encode(this.serde.serialize(payload as T)),
       (vm, bytes) =>
@@ -1153,13 +1148,13 @@ class SignalReferenceImpl<T> implements SignalReference<T> {
 
   reject(reason: string | TerminalError): void {
     this.ctx.processNonCompletableEntry(
-      WasmCommandType.SendSignal,
+      CommandType.SendSignal,
       () => {},
       (vm) => {
         vm.sys_complete_signal_failure(
           this.invocationId,
           this.name,
-          toWasmFailure(reason)
+          toCoreFailure(reason)
         );
       }
     );
@@ -1198,7 +1193,7 @@ class DurablePromiseImpl<T> implements DurablePromise<T> {
 
   get(): RestatePromise<T> {
     return this.ctx.processCompletableEntry(
-      WasmCommandType.GetPromise,
+      CommandType.GetPromise,
       () => {},
       (vm) => vm.sys_get_promise(this.name),
       SuccessWithSerde(this.serde, this.ctx.journalValueCodec),
@@ -1208,7 +1203,7 @@ class DurablePromiseImpl<T> implements DurablePromise<T> {
 
   peek(): Promise<T | undefined> {
     return this.ctx.processCompletableEntry(
-      WasmCommandType.PeekPromise,
+      CommandType.PeekPromise,
       () => {},
       (vm) => vm.sys_peek_promise(this.name),
       VoidAsUndefined,
@@ -1219,7 +1214,7 @@ class DurablePromiseImpl<T> implements DurablePromise<T> {
 
   resolve(value?: T): Promise<void> {
     return this.ctx.processCompletableEntry(
-      WasmCommandType.CompletePromise,
+      CommandType.CompletePromise,
       () => this.ctx.journalValueCodec.encode(this.serde.serialize(value as T)),
       (vm, bytes) => vm.sys_complete_promise_success(this.name, bytes),
       VoidAsUndefined,
@@ -1229,7 +1224,7 @@ class DurablePromiseImpl<T> implements DurablePromise<T> {
 
   reject(errorMsg: string): Promise<void> {
     return this.ctx.processCompletableEntry(
-      WasmCommandType.CompletePromise,
+      CommandType.CompletePromise,
       () => {},
       (vm) =>
         vm.sys_complete_promise_failure(this.name, {
@@ -1277,7 +1272,7 @@ export class EphemeralRequestTracker {
 
   async complete(
     completionId: number,
-    value: vm.WasmAsyncResultValue
+    value: vm.AsyncResultValue
   ): Promise<void> {
     const complete = this.pending.get(completionId);
     if (complete === undefined) {
@@ -1335,15 +1330,11 @@ type Completer = (
 // - Completion failure (command exists): new CommandError(e, type, index)
 //   → notify_error_for_specific_command
 export class CommandError extends Error {
-  constructor(cause: unknown, commandType: WasmCommandType);
-  constructor(
-    cause: unknown,
-    commandType: WasmCommandType,
-    commandIndex: number
-  );
+  constructor(cause: unknown, commandType: CommandType);
+  constructor(cause: unknown, commandType: CommandType, commandIndex: number);
   constructor(
     override readonly cause: unknown,
-    readonly commandType: WasmCommandType,
+    readonly commandType: CommandType,
     readonly commandIndex?: number
   ) {
     const msg = cause instanceof Error ? cause.message : String(cause);
@@ -1359,7 +1350,7 @@ export class CommandError extends Error {
 function completeUsing<T>(
   meta: {
     command?: {
-      type: WasmCommandType;
+      type: CommandType;
       index: number;
     };
   },
@@ -1421,7 +1412,7 @@ function SuccessWithSerde<T>(
   };
 }
 
-function failureToTerminalError(failure: vm.WasmFailure): TerminalError {
+function failureToTerminalError(failure: vm.Failure): TerminalError {
   const metadata = (failure.metadata ?? []).reduce(
     (
       acc: Record<string, string>,

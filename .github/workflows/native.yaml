@@ -1,0 +1,77 @@
+name: Native build
+
+# Build-only reusable workflow: compiles the napi-rs shared-core addon
+# (packages/libs/restate-sdk-shared-core) for every supported platform and uploads the per-platform
+# `.node` files as `bindings-<target>` artifacts. It does NOT publish — release.yml consumes these
+# artifacts and does all publishing centrally so every package ships at one version.
+#
+# The Cloudflare/edge wasm (`@restatedev/restate-sdk-shared-core-wasm32-wasip1`) is NOT built here:
+# its artifacts are committed in the workspace and it is published like the other JS libs.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+env:
+  NATIVE_DIR: packages/libs/restate-sdk-shared-core
+
+jobs:
+  build:
+    name: "Build (${{ matrix.target }})"
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            build: napi build --platform --release --no-const-enum --js index.cjs --target x86_64-unknown-linux-gnu --use-napi-cross
+          - host: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            build: napi build --platform --release --no-const-enum --js index.cjs --target aarch64-unknown-linux-gnu --use-napi-cross
+          - host: macos-latest
+            target: aarch64-apple-darwin
+            build: napi build --platform --release --no-const-enum --js index.cjs --target aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v4.3.0
+        with:
+          version: 11.1.3
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            ~/.napi-rs
+            ${{ env.NATIVE_DIR }}/target/
+          key: ${{ matrix.target }}-cargo-${{ matrix.host }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        working-directory: ${{ env.NATIVE_DIR }}
+        run: pnpm exec ${{ matrix.build }}
+        shell: bash
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: bindings-${{ matrix.target }}
+          path: ${{ env.NATIVE_DIR }}/*.node
+          if-no-files-found: error

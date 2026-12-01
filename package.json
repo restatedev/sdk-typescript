@@ -41,7 +41,7 @@
     "generate:configs": "node scripts/generate-example-configs.mjs",
     "deps:check": "pnpm outdated",
     "deps:update": "pnpm update --latest --recursive",
-    "build:core": "./.tools/build-core.sh",
+    "build:core": "pnpm --filter @restatedev/restate-sdk-shared-core run build:wasm",
     "postbuild:core": "pnpm format"
   },
   "devDependencies": {
@@ -62,9 +62,7 @@
     "typedoc": "^0.28.15",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.52.0",
-    "vitest": "^3.2.4",
-    "wasm-pack": "^0.0.0",
-    "wasm-pack-inline": "^0.1.4"
+    "vitest": "^3.2.4"
   },
   "packageManager": "pnpm@11.1.3",
   "engines": {

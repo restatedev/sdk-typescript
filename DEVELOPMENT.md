@@ -14,7 +14,7 @@ packages/
 │   ├── restate-sdk/               # Main SDK
 │   ├── restate-sdk-clients/       # Client library
 │   ├── restate-sdk-core/          # Core functionality
-│   ├── restate-sdk-cloudflare-workers/  # Cloudflare Workers support
+│   ├── restate-sdk-shared-core/  # napi-rs shared core (native .node + wasm for edge)
 │   ├── restate-sdk-testcontainers/     # Testing utilities
 │   └── restate-sdk-zod/           # Zod integration
 ├── examples/                       # Example applications
@@ -244,7 +244,8 @@ All packages are always released together, with the same version. There are no c
 
 3. The tag push triggers the `Release` workflow (`.github/workflows/release.yml`), which:
    - Runs all the verification workflows (build and test, integration, compatibility) on the tagged commit
-   - Builds and publishes all the packages to npm
+   - Builds the per-platform native shared-core addons (`.github/workflows/native.yaml`: linux x64/arm64, macOS arm64)
+   - Builds and publishes all the packages to npm: the JS + wasm packages with pnpm, the native packages with napi
    - Creates the GitHub release with auto-generated notes
    - Deploys the docs
 
@@ -254,7 +255,7 @@ All packages are always released together, with the same version. There are no c
 
 **Retrying:** if a job fails (e.g. a flaky test), re-run the failed jobs of the `Release` run, or run the workflow manually on the tag. Packages already on npm are skipped.
 
-**Snapshots:**
+**Snapshots:** (they include the native addons too, so they work on every runtime)
 
 - Every push to main publishes a `0.0.0-SNAPSHOT-<timestamp>` version with the `dev` dist-tag, use it with `"@restatedev/restate-sdk": "^0.0.0-SNAPSHOT"`.
 - To publish a snapshot of any branch, run the `Release` workflow manually on that branch (Actions → Release → Run workflow), optionally setting `snapshot_name` (defaults to the branch name). This skips the tests and publishes `0.0.0-SNAPSHOT.<name>.<timestamp>` with `<name>` as dist-tag, use it with `"@restatedev/restate-sdk": "<name>"`. These never resolve from `^0.0.0-SNAPSHOT`.
@@ -311,17 +312,22 @@ Path mappings are auto-generated when packages are created/deleted.
 - **Private packages** are source-only and get bundled into public packages automatically
 - Only non-private packages in `packages/libs/` are published
 
-### Building the Shared Core (WASM)
+### Building the Shared Core
 
-The SDK includes Rust/WASM bindings in `sdk-shared-core-wasm-bindings/`. Most contributors don't need to rebuild this, but if you're modifying the shared core:
+The shared core is the napi-rs crate in `packages/libs/restate-sdk-shared-core/`:
+
+- **Node/Deno/Bun** load the native `.node` addon. It's built by the package's own `build` (`napi build`), and shipped in CI as per-platform npm packages.
+- **Cloudflare Workers / edge** load the same crate compiled to threadless `wasm32-wasip1`, published as `@restatedev/restate-sdk-shared-core-wasm32-wasip1`. Its artifacts (the `.wasm` + loaders) are **committed to the repo**, so contributors only need to rebuild them when the Rust source changes:
 
 ```bash
 pnpm build:core
 ```
 
+This runs `napi build --target wasm32-wasip1` straight into the wasm package's directory; commit the regenerated artifacts.
+
 **Prerequisites:**
 - [Rust](https://www.rust-lang.org/tools/install) (version specified in `rust-toolchain.toml`)
-- [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/) - install via `cargo install wasm-pack`
+- The `wasm32-wasip1` target: `rustup target add wasm32-wasip1`
 
 **macOS Note:** If you encounter C compiler errors (from the `ring` crate), install LLVM via Homebrew and set the compiler paths:
 
