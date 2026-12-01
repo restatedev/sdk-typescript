@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 [dependencies]
 napi = { version = "3", features = ["napi6", "serde-json"] }
 napi-derive = "3"
-restate-sdk-shared-core = { version = "7.0.3", features = ["request_identity", "rust_crypto", "tracing_pretty"] }
+restate-sdk-shared-core = { version = "=8.3.0", features = ["request_identity", "rust_crypto", "tracing_pretty"] }
 serde = { version = "1", features = ["derive"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }

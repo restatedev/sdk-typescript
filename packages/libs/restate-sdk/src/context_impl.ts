@@ -83,7 +83,7 @@ type ClientTarget = {
   _kind?: "service" | "object" | "workflow";
 };
 
-function toWasmFailureMetadata(
+function toCoreFailureMetadata(
   metadata?: Record<string, string>
 ): vm.FailureMetadata[] {
   return Object.entries(metadata ?? {}).map(([key, value]) => ({
@@ -96,12 +96,12 @@ function toWasmFailureMetadata(
  * Build the retryable failure to propose to the VM for a failed `ctx.run` attempt.
  * Code and metadata are propagated to the terminal failure, if the retry policy gives up.
  */
-function toWasmRetryableFailure(err: Error): vm.RetryableFailure {
+function toCoreRetryableFailure(err: Error): vm.RetryableFailure {
   return {
     code: err instanceof RestateError ? err.code : INTERNAL_ERROR_CODE,
     message: err.message,
     stacktrace: err.stack,
-    metadata: toWasmFailureMetadata(
+    metadata: toCoreFailureMetadata(
       err instanceof RetryableError ? err.metadata : undefined
     ),
   };
@@ -744,7 +744,7 @@ export class ContextImpl
               this.coreVm.propose_run_completion_failure(handle, {
                 code: err.code,
                 message: err.message,
-                metadata: toWasmFailureMetadata(err.metadata),
+                metadata: toCoreFailureMetadata(err.metadata),
               });
             } else if (
               err instanceof RetryableError &&
@@ -754,7 +754,7 @@ export class ContextImpl
               // bounded by maxRetryAttempts/maxRetryDuration if set.
               this.coreVm.propose_run_completion_failure_transient_with_delay_override(
                 handle,
-                toWasmRetryableFailure(err),
+                toCoreRetryableFailure(err),
                 BigInt(attemptDuration),
                 BigInt(millisOrDurationToMillis(err.retryAfter)),
                 maxRetryAttempts,
@@ -765,7 +765,7 @@ export class ContextImpl
             } else if (err instanceof PauseError) {
               this.coreVm.propose_run_completion_failure_transient_with_pause(
                 handle,
-                toWasmRetryableFailure(err),
+                toCoreRetryableFailure(err),
                 BigInt(attemptDuration)
               );
             } else {
@@ -804,7 +804,7 @@ export class ContextImpl
               }
               this.coreVm.propose_run_completion_failure_transient(
                 handle,
-                toWasmRetryableFailure(err),
+                toCoreRetryableFailure(err),
                 BigInt(attemptDuration),
                 retryPolicy
               );

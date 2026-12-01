@@ -83,6 +83,7 @@ export type {
   ExponentialRetryConfig,
   Failure,
   FailureMetadata,
+  RetryableFailure,
   Run,
   SendHandle,
 } from "@restatedev/restate-sdk-shared-core";
@@ -101,7 +102,8 @@ export type DoProgressResult =
   | "AnyCompleted"
   | "WaitExternalProgress"
   | { ExecuteRun: number }
-  | "CancelSignalReceived";
+  | "CancelSignalReceived"
+  | { EphemeralNotificationReady: number };
 
 export type UnresolvedFuture =
   | { Single: number }

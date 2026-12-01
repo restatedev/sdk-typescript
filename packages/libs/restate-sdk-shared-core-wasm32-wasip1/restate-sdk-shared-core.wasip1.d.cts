@@ -32,7 +32,7 @@ export declare class ResponseHead {
 }
 
 export declare class VM {
-  constructor(headers: Array<Header>, logLevel: LogLevel, loggerId: number, disablePayloadChecks: boolean, explicitCancellation: boolean, onJournalMismatch: JournalMismatchBehavior)
+  constructor(headers: Array<Header>, logLevel: LogLevel, loggerId: number, disablePayloadChecks: boolean, explicitCancellation: boolean, onJournalMismatch: JournalMismatchBehavior, explicitRecovery: boolean)
   get_response_head(): ResponseHead
   notify_input(buffer: Uint8Array): void
   notify_input_closed(): void
@@ -46,11 +46,13 @@ export declare class VM {
   do_progress(future: any): any
   take_notification(handle: number): any
   sys_input(): Input
-  sys_get_state(key: string): number
-  sys_get_state_keys(): number
-  sys_set_state(key: string, buffer: Uint8Array): void
-  sys_clear_state(key: string): void
-  sys_clear_all_state(): void
+  sys_get_state(key: string, name?: string | undefined | null): number
+  ephemeral_state_get(key: string): number
+  take_ephemeral_notification(ephemeralNotificationHandle: number): any
+  sys_get_state_keys(name?: string | undefined | null): number
+  sys_set_state(key: string, buffer: Uint8Array, name?: string | undefined | null): void
+  sys_clear_state(key: string, name?: string | undefined | null): void
+  sys_clear_all_state(name?: string | undefined | null): void
   sys_sleep(millis: bigint, name?: string | undefined | null): number
   sys_attach_invocation(invocationId: string): number
   sys_get_invocation_output(invocationId: string): number
@@ -69,9 +71,9 @@ export declare class VM {
   sys_run(name: string): Run
   propose_run_completion_success(handle: number, buffer: Uint8Array): void
   propose_run_completion_failure(handle: number, value: Failure): void
-  propose_run_completion_failure_transient(handle: number, errorMessage: string, errorStacktrace: string | undefined | null, attemptDuration: bigint, config?: ExponentialRetryConfig | undefined | null): void
-  propose_run_completion_failure_transient_with_delay_override(handle: number, errorMessage: string, errorStacktrace: string | undefined | null, attemptDuration: bigint, delayOverride?: bigint | undefined | null, maxRetryAttemptsOverride?: number | undefined | null, maxRetryDurationOverride?: bigint | undefined | null): void
-  propose_run_completion_failure_transient_with_pause(handle: number, errorMessage: string, errorStacktrace: string | undefined | null, attemptDuration: bigint): void
+  propose_run_completion_failure_transient(handle: number, failure: RetryableFailure, attemptDuration: bigint, config?: ExponentialRetryConfig | undefined | null): void
+  propose_run_completion_failure_transient_with_delay_override(handle: number, failure: RetryableFailure, attemptDuration: bigint, delayOverride?: bigint | undefined | null, maxRetryAttemptsOverride?: number | undefined | null, maxRetryDurationOverride?: bigint | undefined | null): void
+  propose_run_completion_failure_transient_with_pause(handle: number, failure: RetryableFailure, attemptDuration: bigint): void
   sys_cancel_invocation(targetInvocationId: string): void
   sys_write_output_success(buffer: Uint8Array): void
   sys_write_output_failure(value: Failure): void
@@ -152,6 +154,18 @@ export declare enum LogLevel {
 }
 
 export declare function registerLogCallbacks(vmLog: (arg0: number, arg1: Uint8Array, arg2?: number | undefined | null) => void, fatal: (arg: string) => void): void
+
+/**
+ * Retryable failure of a `ctx.run` attempt.
+ *
+ * `code` and `metadata` are propagated to the terminal failure, in case the retry policy gives up.
+ */
+export interface RetryableFailure {
+  code: number
+  message: string
+  stacktrace?: string
+  metadata: Array<FailureMetadata>
+}
 
 export interface Run {
   replayed: boolean

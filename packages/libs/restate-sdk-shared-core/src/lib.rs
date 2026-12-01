@@ -23,7 +23,7 @@ use restate_sdk_shared_core::{
     AttachInvocationTarget, AwaitResponse, AwakeableHandle, CallHandle as CoreCallHandle,
     CommandRelationship, CommandType as CoreCommandType, CoreVM, Error as CoreError,
     Header as CoreHeader, HeaderMap, IdentityVerifier as CoreIdentityVerifier,
-    ImplicitCancellationOption, Input as CoreInput, JournalMismatchRetryBehavior,
+    ImplicitCancellationOption, Input as CoreInput, JournalMismatchRetryBehavior, JournalReplay,
     NonDeterministicChecksOption, NonEmptyValue, OnMaxAttempts, ResponseHead as CoreResponseHead,
     RetryPolicy, RunExitResult, RunHandle, SendHandle as CoreSendHandle, Target, TerminalFailure,
     UnresolvedFuture as CoreUnresolvedFuture, VMOptions, Value, CANCEL_NOTIFICATION_HANDLE,
@@ -549,6 +549,30 @@ impl From<Failure> for TerminalFailure {
     }
 }
 
+/// Retryable failure of a `ctx.run` attempt.
+///
+/// `code` and `metadata` are propagated to the terminal failure, in case the retry policy gives up.
+#[napi(object)]
+pub struct RetryableFailure {
+    pub code: u16,
+    pub message: String,
+    pub stacktrace: Option<String>,
+    pub metadata: Vec<FailureMetadata>,
+}
+
+impl From<RetryableFailure> for CoreError {
+    fn from(value: RetryableFailure) -> Self {
+        CoreError::new(value.code, value.message)
+            .with_stacktrace(value.stacktrace.unwrap_or_default())
+            .with_metadata(
+                value
+                    .metadata
+                    .into_iter()
+                    .map(|metadata| (metadata.key, metadata.value)),
+            )
+    }
+}
+
 #[napi(object)]
 pub struct ExponentialRetryConfig {
     #[napi(js_name = "initial_interval")]
@@ -664,6 +688,10 @@ fn build_do_progress<'e>(env: &'e Env, resp: AwaitResponse) -> Result<Unknown<'e
         }
         AwaitResponse::ExecuteRun(n) => single_key_obj(env, "ExecuteRun", Into::<u32>::into(n)),
         AwaitResponse::CancelSignalReceived => to_unknown(env, "CancelSignalReceived".to_string()),
+        // The notification of an ephemeral command is ready, take it with take_ephemeral_notification.
+        AwaitResponse::EphemeralNotificationReady(n) => {
+            single_key_obj(env, "EphemeralNotificationReady", Into::<u32>::into(n))
+        }
     }
 }
 
@@ -710,6 +738,7 @@ impl VM {
         disable_payload_checks: bool,
         explicit_cancellation: bool,
         on_journal_mismatch: JournalMismatchBehavior,
+        explicit_recovery: bool,
     ) -> Result<Self> {
         ensure_panic_hook();
         let log_dispatcher = Dispatch::new(log_subscriber(log_level, Some(logger_id)));
@@ -734,6 +763,12 @@ impl VM {
                     },
                     awaiting_on_policy: Default::default(),
                     journal_mismatch_retry_behavior: on_journal_mismatch.into(),
+                    journal_replay: if explicit_recovery {
+                        JournalReplay::Disabled
+                    } else {
+                        JournalReplay::Enabled
+                    },
+                    signal_delivery: Default::default(),
                 },
             )
         });
@@ -885,44 +920,74 @@ impl VM {
     }
 
     #[napi(js_name = "sys_get_state")]
-    pub fn sys_get_state(&mut self, env: &Env, key: String) -> Result<u32> {
+    pub fn sys_get_state(&mut self, env: &Env, key: String, name: Option<String>) -> Result<u32> {
         with_vm!(self, env, |vm: &mut CoreVM| CoreVM::sys_state_get(
             vm,
             key,
+            name,
             Default::default()
         ))
         .map(Into::into)
         .map_err(|e| throw_failure(env, e.into()))
     }
 
+    #[napi(js_name = "ephemeral_state_get")]
+    pub fn ephemeral_state_get(&mut self, env: &Env, key: String) -> Result<u32> {
+        with_vm!(self, env, |vm: &mut CoreVM| CoreVM::ephemeral_state_get(vm, key))
+            .map(Into::into)
+            .map_err(|e| throw_failure(env, e.into()))
+    }
+
+    #[napi(js_name = "take_ephemeral_notification", ts_return_type = "any")]
+    pub fn take_ephemeral_notification<'e>(
+        &mut self,
+        env: &'e Env,
+        ephemeral_notification_handle: u32,
+    ) -> Result<Unknown<'e>> {
+        let r = with_vm!(self, env, |vm: &mut CoreVM| {
+            CoreVM::take_ephemeral_notification(vm, ephemeral_notification_handle.into())
+        });
+        match r {
+            Ok(v) => build_async_result(env, v),
+            Err(e) => Err(throw_failure(env, e.into())),
+        }
+    }
+
     #[napi(js_name = "sys_get_state_keys")]
-    pub fn sys_get_state_keys(&mut self, env: &Env) -> Result<u32> {
-        with_vm!(self, env, |vm: &mut CoreVM| CoreVM::sys_state_get_keys(vm))
+    pub fn sys_get_state_keys(&mut self, env: &Env, name: Option<String>) -> Result<u32> {
+        with_vm!(self, env, |vm: &mut CoreVM| CoreVM::sys_state_get_keys(vm, name))
             .map(Into::into)
             .map_err(|e| throw_failure(env, e.into()))
     }
 
     #[napi(js_name = "sys_set_state")]
-    pub fn sys_set_state(&mut self, env: &Env, key: String, buffer: Uint8Array) -> Result<()> {
+    pub fn sys_set_state(
+        &mut self,
+        env: &Env,
+        key: String,
+        buffer: Uint8Array,
+        name: Option<String>,
+    ) -> Result<()> {
         let buf = buffer.to_vec().into();
         with_vm!(self, env, |vm: &mut CoreVM| CoreVM::sys_state_set(
             vm,
             key,
             buf,
+            name,
             Default::default()
         ))
         .map_err(|e| throw_failure(env, e.into()))
     }
 
     #[napi(js_name = "sys_clear_state")]
-    pub fn sys_clear_state(&mut self, env: &Env, key: String) -> Result<()> {
-        with_vm!(self, env, |vm: &mut CoreVM| CoreVM::sys_state_clear(vm, key))
+    pub fn sys_clear_state(&mut self, env: &Env, key: String, name: Option<String>) -> Result<()> {
+        with_vm!(self, env, |vm: &mut CoreVM| CoreVM::sys_state_clear(vm, key, name))
             .map_err(|e| throw_failure(env, e.into()))
     }
 
     #[napi(js_name = "sys_clear_all_state")]
-    pub fn sys_clear_all_state(&mut self, env: &Env) -> Result<()> {
-        with_vm!(self, env, |vm: &mut CoreVM| CoreVM::sys_state_clear_all(vm))
+    pub fn sys_clear_all_state(&mut self, env: &Env, name: Option<String>) -> Result<()> {
+        with_vm!(self, env, |vm: &mut CoreVM| CoreVM::sys_state_clear_all(vm, name))
             .map_err(|e| throw_failure(env, e.into()))
     }
 
@@ -1225,15 +1290,13 @@ impl VM {
         &mut self,
         env: &Env,
         handle: u32,
-        error_message: String,
-        error_stacktrace: Option<String>,
+        failure: RetryableFailure,
         attempt_duration: BigInt,
         config: Option<ExponentialRetryConfig>,
     ) -> Result<()> {
         let result = RunExitResult::RetryableFailure {
             attempt_duration: Duration::from_millis(attempt_duration.get_u64().1),
-            error: CoreError::internal(error_message)
-                .with_stacktrace(error_stacktrace.unwrap_or_default()),
+            error: failure.into(),
         };
         let retry_policy = config.map(Into::into).unwrap_or(RetryPolicy::Infinite);
         with_vm!(self, env, |vm: &mut CoreVM| CoreVM::propose_run_completion(
@@ -1251,8 +1314,7 @@ impl VM {
         &mut self,
         env: &Env,
         handle: u32,
-        error_message: String,
-        error_stacktrace: Option<String>,
+        failure: RetryableFailure,
         attempt_duration: BigInt,
         delay_override: Option<BigInt>,
         max_retry_attempts_override: Option<u32>,
@@ -1274,8 +1336,7 @@ impl VM {
         };
         let result = RunExitResult::RetryableFailure {
             attempt_duration: Duration::from_millis(attempt_duration.get_u64().1),
-            error: CoreError::internal(error_message)
-                .with_stacktrace(error_stacktrace.unwrap_or_default()),
+            error: failure.into(),
         };
         with_vm!(self, env, |vm: &mut CoreVM| CoreVM::propose_run_completion(
             vm,
@@ -1291,15 +1352,12 @@ impl VM {
         &mut self,
         env: &Env,
         handle: u32,
-        error_message: String,
-        error_stacktrace: Option<String>,
+        failure: RetryableFailure,
         attempt_duration: BigInt,
     ) -> Result<()> {
         let result = RunExitResult::RetryableFailure {
             attempt_duration: Duration::from_millis(attempt_duration.get_u64().1),
-            error: CoreError::internal(error_message)
-                .with_stacktrace(error_stacktrace.unwrap_or_default())
-                .with_should_pause(true),
+            error: CoreError::from(failure).with_should_pause(true),
         };
         with_vm!(self, env, |vm: &mut CoreVM| CoreVM::propose_run_completion(
             vm,
