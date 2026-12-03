@@ -174,8 +174,7 @@ export class WasmVM {
     logger_id: number,
     disable_payload_checks: boolean,
     explicit_cancellation: boolean,
-    on_journal_mismatch: WasmJournalMismatchBehavior,
-    explicit_recovery: boolean
+    on_journal_mismatch: WasmJournalMismatchBehavior
   );
   notify_error(error_message: string, stacktrace?: string | null): void;
   notify_error_for_next_command(
