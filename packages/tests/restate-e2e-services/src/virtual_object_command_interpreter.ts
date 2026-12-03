@@ -19,6 +19,7 @@ type AwaitableCommand =
   | CreateAwakeable
   | Sleep
   | RunReturns
+  | RunSleeps
   | RunThrowTerminalException
   | CreateSignal;
 
@@ -34,6 +35,12 @@ interface Sleep {
 
 interface RunReturns {
   type: "runReturns";
+  value: string;
+}
+
+interface RunSleeps {
+  type: "runSleeps";
+  durationMillis: number;
   value: string;
 }
 
@@ -140,6 +147,11 @@ function parseAwaitableCommand(
     case "runReturns":
       return ctx.run<string>(async () => {
         await setTimeout(1);
+        return command.value;
+      });
+    case "runSleeps":
+      return ctx.run<string>(async () => {
+        await setTimeout(command.durationMillis);
         return command.value;
       });
     case "runThrowTerminalException":
