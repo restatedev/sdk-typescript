@@ -3,7 +3,7 @@ use restate_sdk_shared_core::tracing_pretty::{Pretty, PrettyFields};
 use restate_sdk_shared_core::{
     AwaitResponse, AwakeableHandle, CallHandle, CommandRelationship, CommandType, CoreVM, Error,
     Header, HeaderMap, IdentityVerifier, ImplicitCancellationOption, Input,
-    JournalMismatchRetryBehavior, JournalReplay, NonDeterministicChecksOption, NonEmptyValue,
+    JournalMismatchRetryBehavior, NonDeterministicChecksOption, NonEmptyValue,
     OnMaxAttempts, ResponseHead, RetryPolicy, RunExitResult, RunHandle, SendHandle, Target,
     TerminalFailure, UnresolvedFuture, VMOptions, Value, CANCEL_NOTIFICATION_HANDLE, VM,
 };
@@ -634,7 +634,6 @@ impl WasmVM {
         disable_payload_checks: bool,
         explicit_cancellation: bool,
         on_journal_mismatch: WasmJournalMismatchBehavior,
-        explicit_recovery: bool,
     ) -> Result<WasmVM, WasmFailure> {
         let log_dispatcher = Dispatch::new(log_subscriber(log_level, Some(logger_id)));
 
@@ -655,14 +654,8 @@ impl WasmVM {
                             cancel_children_one_way_calls: false,
                         }
                     },
-                    awaiting_on_policy: Default::default(),
                     journal_mismatch_retry_behavior: on_journal_mismatch.into(),
-                    journal_replay: if explicit_recovery {
-                        JournalReplay::Disabled
-                    } else {
-                        JournalReplay::Enabled
-                    },
-                    signal_delivery: Default::default(),
+                    ..VMOptions::default()
                 },
             )
         })?;

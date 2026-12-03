@@ -43,7 +43,7 @@ workflows:
         - 'docker/setup-docker-action@v4.7.0'
         - 'docker/setup-qemu-action@v3.7.0'
         - 'pnpm/action-setup@v4.3.0'
-        - 'restatedev/e2e@v2.2'
+        - 'restatedev/e2e@v2.4'
     '.github/workflows/integration-gen.yaml':
         - 'actions/checkout@v4.4.0'
         - 'actions/download-artifact@v8.0.2'
@@ -54,7 +54,7 @@ workflows:
         - 'docker/setup-docker-action@v4.7.0'
         - 'docker/setup-qemu-action@v3.7.0'
         - 'pnpm/action-setup@v4.3.0'
-        - 'restatedev/e2e@v2.2'
+        - 'restatedev/e2e@v2.4'
     '.github/workflows/integration.yaml':
         - 'actions/checkout@v4.4.0'
         - 'actions/download-artifact@v8.0.2'
@@ -65,7 +65,7 @@ workflows:
         - 'docker/setup-docker-action@v4.7.0'
         - 'docker/setup-qemu-action@v3.7.0'
         - 'pnpm/action-setup@v4.3.0'
-        - 'restatedev/e2e@v2.3'
+        - 'restatedev/e2e@v2.4'
         - 'warpbuilds/cache@v1.4.13'
     '.github/workflows/pullfrog.yml':
         - 'actions/checkout@v6.1.0'
@@ -184,7 +184,7 @@ dependencies:
         repo_id: 288487894
     'enricomi/publish-unit-test-result-action@v2':
         ref: 'v2'
-        commit: 'sha1-7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d'
+        commit: 'sha1-da5b7be67623cd59bbbd1a0ce4f022050a55605f'
         owner_id: 44700269
         repo_id: 290227969
     'oven-sh/setup-bun@v2.2.0':
@@ -202,18 +202,9 @@ dependencies:
         commit: 'sha1-895164fc90f5c493e72693c919c6cf269af158eb'
         owner_id: 223181266
         repo_id: 1032749534
-    'restatedev/e2e@v2.2':
-        ref: 'v2.2'
-        commit: 'sha1-edd926b59e51af418b95c143220c0a2a62b7fd7b'
-        owner_id: 97341811
-        repo_id: 489007488
-        uses:
-            - 'actions/setup-java@v4'
-            - 'actions/upload-artifact@v4'
-            - 'enricomi/publish-unit-test-result-action@v2'
-    'restatedev/e2e@v2.3':
-        ref: 'v2.3'
-        commit: 'sha1-167318ba8820f18ee74c9358d2d3f0640dbb5149'
+    'restatedev/e2e@v2.4':
+        ref: 'v2.4'
+        commit: 'sha1-396a64bdfc0318a80cc93df2a6eaeae991ec5289'
         owner_id: 97341811
         repo_id: 489007488
         uses:
