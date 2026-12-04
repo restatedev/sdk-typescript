@@ -22,7 +22,6 @@ import {
   type ImplementedObjectDefinition,
   type ImplementedWorkflowDefinition,
   type ImplementedDefinition,
-  makeHandlerDescriptor,
   serde,
 } from "@restatedev/restate-sdk-core";
 import { execute } from "./restate-operations.js";
@@ -165,6 +164,19 @@ function extractEntry(entry: HandlerOrHandlerDescriptor): {
   };
 }
 
+/**
+ * The per-handler serde descriptors computed by the core SDK factory. They hold
+ * the effective serde of each handler (explicit `input`/`output`, else the
+ * handler-level `serde`, else the service-level `serde`), matching what the
+ * endpoint uses at runtime, so clients built from the definition agree with it.
+ */
+function effectiveDescriptors(
+  coreDef: object
+): Record<string, HandlerDescriptor> {
+  return (coreDef as { _handlers: Record<string, HandlerDescriptor> })
+    ._handlers;
+}
+
 // =============================================================================
 // Handler definition helpers — produce HandlerDef for use in service/object/workflow
 // =============================================================================
@@ -221,7 +233,6 @@ export function service<
   const { handlers: perHandlerOpts, ...serviceOpts } = options ?? {};
 
   const coreHandlers: Record<string, any> = {};
-  const descriptors: Record<string, HandlerDescriptor> = {};
 
   for (const [handlerName, entry] of Object.entries(handlers)) {
     const { genFn, inputSerde, outputSerde } = extractEntry(entry);
@@ -232,8 +243,6 @@ export function service<
       { input: inputSerde, output: outputSerde, ...handlerOpts } as any,
       async (ctx: restate.Context, input: any) => execute(ctx, genFn(input))
     );
-
-    descriptors[handlerName] = makeHandlerDescriptor(inputSerde, outputSerde);
   }
 
   const coreDef = restate.service({
@@ -246,7 +255,7 @@ export function service<
 
   return Object.assign(coreDef, {
     _kind: "service" as const,
-    _handlers: descriptors,
+    _handlers: effectiveDescriptors(coreDef),
   }) as unknown as ImplementedServiceDefinition<P, HandlerDescriptors<H>>;
 }
 
@@ -270,7 +279,6 @@ export function object<
   const { handlers: perHandlerOpts, ...objectOpts } = options ?? {};
 
   const coreHandlers: Record<string, any> = {};
-  const descriptors: Record<string, HandlerDescriptor> = {};
 
   for (const [handlerName, entry] of Object.entries(handlers)) {
     const { genFn, inputSerde, outputSerde } = extractEntry(entry);
@@ -291,8 +299,6 @@ export function object<
     coreHandlers[handlerName] = shared
       ? restate.handlers.object.shared(sdkOpts, fn as any)
       : restate.handlers.object.exclusive(sdkOpts, fn as any);
-
-    descriptors[handlerName] = makeHandlerDescriptor(inputSerde, outputSerde);
   }
 
   const coreDef = restate.object({
@@ -305,7 +311,7 @@ export function object<
 
   return Object.assign(coreDef, {
     _kind: "object" as const,
-    _handlers: descriptors,
+    _handlers: effectiveDescriptors(coreDef),
   }) as unknown as ImplementedObjectDefinition<P, HandlerDescriptors<H>>;
 }
 
@@ -329,7 +335,6 @@ export function workflow<
   const { handlers: perHandlerOpts, ...workflowOpts } = options ?? {};
 
   const coreHandlers: Record<string, any> = {};
-  const descriptors: Record<string, HandlerDescriptor> = {};
 
   for (const [handlerName, entry] of Object.entries(handlers)) {
     const { genFn, inputSerde, outputSerde } = extractEntry(entry);
@@ -350,8 +355,6 @@ export function workflow<
       handlerName === "run"
         ? restate.handlers.workflow.workflow(sdkOpts, fn as any)
         : restate.handlers.workflow.shared(sdkOpts, fn as any);
-
-    descriptors[handlerName] = makeHandlerDescriptor(inputSerde, outputSerde);
   }
 
   const coreDef = restate.workflow({
@@ -364,6 +367,6 @@ export function workflow<
 
   return Object.assign(coreDef, {
     _kind: "workflow" as const,
-    _handlers: descriptors,
+    _handlers: effectiveDescriptors(coreDef),
   }) as unknown as ImplementedWorkflowDefinition<P, HandlerDescriptors<H>>;
 }
