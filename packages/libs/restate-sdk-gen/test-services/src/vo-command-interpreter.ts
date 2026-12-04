@@ -86,7 +86,11 @@ type Command =
 type CreateAwakeableSub = { type: "createAwakeable"; awakeableKey: string };
 type SleepSub = { type: "sleep"; timeoutMillis: number };
 type RunReturnsSub = { type: "runReturns"; value: string };
-type RunSleepsSub = { type: "runSleeps"; durationMillis: number; value: string };
+type RunSleepsSub = {
+  type: "runSleeps";
+  durationMillis: number;
+  value: string;
+};
 type RunThrowTerminalSub = {
   type: "runThrowTerminalException";
   reason: string;
