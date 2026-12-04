@@ -152,17 +152,32 @@ export function handleDiscovery(
   }
 
   if (manifestVersion < 6) {
-    // Drop the preemptable field. No need to fail in this case, as runtimes
-    // older than V6 never preempt invocations.
-    // Copy services and handlers, as they're shared with the endpoint metadata.
-    discovery.services = discovery.services.map((service) => ({
-      ...service,
-      preemptable: undefined,
-      handlers: service.handlers.map((handler) => ({
-        ...handler,
+    // Older servers reject unknown manifest fields, so strip `preemptable`.
+    // This is harmless: those servers never preempt invocations anyway. Warn if the user set it.
+    const preemptableUsedIn: string[] = [];
+    discovery.services = discovery.services.map((service) => {
+      if (service.preemptable !== undefined) {
+        preemptableUsedIn.push(service.name);
+      }
+      return {
+        ...service,
         preemptable: undefined,
-      })),
-    }));
+        handlers: service.handlers.map((handler) => {
+          if (handler.preemptable !== undefined) {
+            preemptableUsedIn.push(`${service.name}/${handler.name}`);
+          }
+          return { ...handler, preemptable: undefined };
+        }),
+      };
+    });
+
+    if (preemptableUsedIn.length > 0) {
+      endpoint.rlog.warn(
+        `The 'preemptable' option is set on ${preemptableUsedIn.join(", ")}, ` +
+          `but the Restate server doesn't support it (requires Restate >= 1.8.2). ` +
+          `The option will be ignored.`
+      );
+    }
   }
 
   const body = JSON.stringify(discovery);
