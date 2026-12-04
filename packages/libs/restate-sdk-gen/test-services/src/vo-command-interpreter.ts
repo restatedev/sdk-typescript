@@ -86,6 +86,7 @@ type Command =
 type CreateAwakeableSub = { type: "createAwakeable"; awakeableKey: string };
 type SleepSub = { type: "sleep"; timeoutMillis: number };
 type RunReturnsSub = { type: "runReturns"; value: string };
+type RunSleepsSub = { type: "runSleeps"; durationMillis: number; value: string };
 type RunThrowTerminalSub = {
   type: "runThrowTerminalException";
   reason: string;
@@ -95,6 +96,7 @@ type SubCommand =
   | CreateAwakeableSub
   | SleepSub
   | RunReturnsSub
+  | RunSleepsSub
   | RunThrowTerminalSub
   | CreateSignalSub;
 
@@ -148,6 +150,14 @@ export const virtualObjectCommandInterpreter = object({
                 return cmd.value;
               },
               { name: "runReturns" }
+            );
+          case "runSleeps":
+            return run(
+              async () => {
+                await setTimeout(cmd.durationMillis);
+                return cmd.value;
+              },
+              { name: "runSleeps" }
             );
           case "runThrowTerminalException":
             return run(
