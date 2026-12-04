@@ -113,11 +113,20 @@ export function implement(
       _inputSerde: desc._inputSerde,
       _outputSerde: desc._outputSerde,
     };
-    if (desc._description !== undefined || desc._metadata !== undefined) {
-      contractHandlerOpts[name] = {
-        description: desc._description,
-        metadata: desc._metadata,
-      };
+    const contractOpts: Record<string, unknown> = {};
+    if (desc._description !== undefined) {
+      contractOpts.description = desc._description;
+    }
+    if (desc._metadata !== undefined) {
+      contractOpts.metadata = desc._metadata;
+    }
+    // Object handlers: the contract's shared/exclusive marker selects the
+    // handler kind (define.ts object() reads it from options.handlers.<n>.shared).
+    if (iface._kind === "object" && desc._shared) {
+      contractOpts.shared = true;
+    }
+    if (Object.keys(contractOpts).length > 0) {
+      contractHandlerOpts[name] = contractOpts;
     }
   }
 
