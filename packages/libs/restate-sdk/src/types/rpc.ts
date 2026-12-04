@@ -473,6 +473,17 @@ export type ServiceHandlerOpts<I, O> = {
   inactivityTimeout?: Duration | number;
 
   /**
+   * When enabled, Restate may preempt the invocation when idle (e.g. awaiting a call or a signal),
+   * suspending it before `inactivityTimeout` expires, in order to free up capacity for other invocations.
+   * Disabling preemption keeps this invocation's resources held while it waits, at the cost of capacity for other invocations.
+   *
+   * If unset, the service-level `preemptable` setting applies, which defaults to `true`.
+   *
+   * Note: Supported only with restate-server >= 1.8.2.
+   */
+  preemptable?: boolean;
+
+  /**
    * Guards against invocations that fail to terminate after inactivity.
    * The abort timeout starts after `inactivityTimeout` expires and a graceful termination was requested.
    * When this timer expires, the invocation is aborted.
@@ -1069,6 +1080,15 @@ export type ServiceOptions = {
    * Note: Available only when registering this endpoint with restate-server v1.4 or newer; otherwise service discovery will fail.
    */
   inactivityTimeout?: Duration | number;
+
+  /**
+   * When enabled, Restate may preempt the invocation when idle (e.g. awaiting a call or a signal),
+   * suspending it before `inactivityTimeout` expires, in order to free up capacity for other invocations.
+   * Disabling preemption keeps this invocation's resources held while it waits, at the cost of capacity for other invocations.
+   *
+   * Note: Supported only with restate-server >= 1.8.2.
+   */
+  preemptable?: boolean;
 
   /**
    * Guards against invocations that fail to terminate after inactivity.
