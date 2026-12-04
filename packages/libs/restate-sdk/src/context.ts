@@ -156,6 +156,10 @@ export interface KeyValueStore<TState extends TypedState> {
    */
   get<TValue, TKey extends keyof TState = string>(
     name: TState extends UntypedState ? string : TKey,
+    options?: EntryOptions
+  ): Promise<(TState extends UntypedState ? TValue : TState[TKey]) | null>;
+  get<TValue, TKey extends keyof TState = string>(
+    name: TState extends UntypedState ? string : TKey,
     serde?: Serde<TState extends UntypedState ? TValue : TState[TKey]>,
     options?: EntryOptions
   ): Promise<(TState extends UntypedState ? TValue : TState[TKey]) | null>;
@@ -175,6 +179,11 @@ export interface KeyValueStore<TState extends TypedState> {
    * @example
    * ctx.set("STATE", "Hello");
    */
+  set<TValue, TKey extends keyof TState = string>(
+    name: TState extends UntypedState ? string : TKey,
+    value: TState extends UntypedState ? TValue : TState[TKey],
+    options?: EntryOptions
+  ): void;
   set<TValue, TKey extends keyof TState = string>(
     name: TState extends UntypedState ? string : TKey,
     value: TState extends UntypedState ? TValue : TState[TKey],
@@ -915,6 +924,10 @@ export interface ObjectSharedContext<TState extends TypedState = UntypedState>
    * @example
    * const state = await ctx.get<string>("STATE");
    */
+  get<TValue, TKey extends keyof TState = string>(
+    name: TState extends UntypedState ? string : TKey,
+    options?: EntryOptions
+  ): Promise<(TState extends UntypedState ? TValue : TState[TKey]) | null>;
   get<TValue, TKey extends keyof TState = string>(
     name: TState extends UntypedState ? string : TKey,
     serde?: Serde<TState extends UntypedState ? TValue : TState[TKey]>,

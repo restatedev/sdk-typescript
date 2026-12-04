@@ -274,15 +274,32 @@ export class ContextImpl
     return this.invocationRequest;
   }
 
+  public get<T>(name: string, options?: EntryOptions): RestatePromise<T | null>;
   public get<T>(
     name: string,
     serde?: Serde<T>,
     options?: EntryOptions
+  ): RestatePromise<T | null>;
+  public get<T>(
+    name: string,
+    serdeOrOptions?: Serde<T> | EntryOptions,
+    options?: EntryOptions
   ): RestatePromise<T | null> {
+    let serde: Serde<T> | undefined;
+    let entryOptions: EntryOptions | undefined = options;
+    if (
+      serdeOrOptions &&
+      typeof (serdeOrOptions as Serde<T>).serialize === "function" &&
+      typeof (serdeOrOptions as Serde<T>).deserialize === "function"
+    ) {
+      serde = serdeOrOptions as Serde<T>;
+    } else if (serdeOrOptions) {
+      entryOptions = serdeOrOptions as EntryOptions;
+    }
     return this.processCompletableEntry(
       WasmCommandType.GetState,
       () => {},
-      (vm) => vm.sys_get_state(name, options?.name),
+      (vm) => vm.sys_get_state(name, entryOptions?.name),
       VoidAsNull,
       SuccessWithSerde(serde ?? this.defaultSerde, this.journalValueCodec)
     );
@@ -346,19 +363,37 @@ export class ContextImpl
     );
   }
 
+  public set<T>(name: string, value: T, options?: EntryOptions): void;
   public set<T>(
     name: string,
     value: T,
     serde?: Serde<T>,
     options?: EntryOptions
+  ): void;
+  public set<T>(
+    name: string,
+    value: T,
+    serdeOrOptions?: Serde<T> | EntryOptions,
+    options?: EntryOptions
   ): void {
+    let serde: Serde<T> | undefined;
+    let entryOptions: EntryOptions | undefined = options;
+    if (
+      serdeOrOptions &&
+      typeof (serdeOrOptions as Serde<T>).serialize === "function" &&
+      typeof (serdeOrOptions as Serde<T>).deserialize === "function"
+    ) {
+      serde = serdeOrOptions as Serde<T>;
+    } else if (serdeOrOptions) {
+      entryOptions = serdeOrOptions as EntryOptions;
+    }
     this.processNonCompletableEntry(
       WasmCommandType.SetState,
       () =>
         this.journalValueCodec.encode(
           (serde ?? this.defaultSerde).serialize(value)
         ),
-      (vm, bytes) => vm.sys_set_state(name, bytes, options?.name)
+      (vm, bytes) => vm.sys_set_state(name, bytes, entryOptions?.name)
     );
   }
 
