@@ -55,6 +55,7 @@ import {
   type HandshakeInfo,
 } from "./handshake.js";
 import { forwardedTail } from "./forwarded.js";
+import { describeKeyExchange } from "./key_exchange.js";
 import type { DrainingRegistry } from "./draining.js";
 
 /** Why a connection ended — drives the slot's reconnect policy. */
@@ -320,6 +321,10 @@ type DialResult =
   | { ok: true; socket: net.Socket }
   | { ok: false; outcome: ConnectionOutcome };
 
+// The first TLS connection of the process reports its key exchange; the rest
+// only log it at debug level.
+let keyExchangeReported = false;
+
 /**
  * The dial stage: connect TCP (+ TLS), bounded by `connectTimeoutMs` and the
  * slot abort, and require ALPN to have negotiated h2. Owns the socket until it
@@ -372,9 +377,16 @@ function dial(
     socket.once(plaintext ? "connect" : "secureConnect", () => {
       if (done) return;
       socket.setNoDelay(true);
-      const alpn = plaintext
-        ? "plaintext"
-        : `tls alpn=${JSON.stringify((socket as tls.TLSSocket).alpnProtocol)}`;
+      const tlsSocket = plaintext ? undefined : (socket as tls.TLSSocket);
+      const kx =
+        tlsSocket &&
+        describeKeyExchange(
+          tlsSocket.getEphemeralKeyInfo(),
+          tlsSocket.getProtocol()
+        );
+      const alpn = tlsSocket
+        ? `tls ${tlsSocket.getProtocol()} alpn=${JSON.stringify(tlsSocket.alpnProtocol)} kx=${kx?.description}`
+        : "plaintext";
       // Node's http2 requires ALPN to have negotiated h2 before it will run a
       // server session over a TLS socket. A server that doesn't negotiate is
       // too old for this client (see the README's server-version note).
@@ -387,6 +399,16 @@ function dial(
       done = true;
       cleanup();
       log(`tunnel: connected socket to ${label} (${alpn}, ${identity})`);
+      if (kx !== undefined && !keyExchangeReported) {
+        keyExchangeReported = true;
+        if (kx.postQuantum === false) {
+          log(
+            `tunnel: TLS key exchange ${kx.description} is not post-quantum. Node.js 22.20+ or 24.5+ (OpenSSL 3.5) offers X25519MLKEM768; check the runtime, and that the tunnel server supports it`
+          );
+        } else {
+          log(`tunnel: TLS key exchange ${kx.description}`);
+        }
+      }
       resolve({ ok: true, socket });
     });
   });
