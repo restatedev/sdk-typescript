@@ -18,6 +18,7 @@ import {
   inAnyOrder,
   invokeExpectingError,
   pauseInvocationViaAdminApi,
+  splitAttempts,
   waitForInvocationOutcome,
 } from "./hooks_utils.js";
 import {
@@ -556,6 +557,19 @@ function hooksSuite(level: HookLevel) {
     it("handler with suspension resumes and completes", async () => {
       const ingress = clients.connect({ url: getIngressUrl() });
       const send = await ingress.serviceSendClient(suspendService).invoke("");
+      // suspendService uses inactivityTimeout: 0, so each attempt suspends at
+      // the first await the replayed journal can't satisfy, and
+      // handler:error still fires for each suspension.
+      const beforeResume = [
+        // attempt 1: runs before-suspend, then suspends waiting for its ack
+        "hook:handler:before",
+        "hook:run:before-suspend:before",
+        "hook:run:before-suspend:after",
+        "hook:handler:error:[hw] (599) Suspended invocation",
+        // attempt 2: replays before-suspend, then suspends on the awakeable
+        "hook:handler:before",
+        "hook:handler:error:[hw] (599) Suspended invocation",
+      ];
 
       await expect
         .poll(() => hooksDriver.getAwakeableId(send.invocationId), {
@@ -569,14 +583,7 @@ function hooksSuite(level: HookLevel) {
           timeout: 5_000,
           interval: 100,
         })
-        .toEqual([
-          // attempt 1: runs before-suspend, then suspends (inactivityTimeout: 100ms)
-          // handler:error still fires
-          "hook:handler:before",
-          "hook:run:before-suspend:before",
-          "hook:run:before-suspend:after",
-          "hook:handler:error:[hw] (599) Suspended invocation",
-        ]);
+        .toEqual(beforeResume);
 
       await ingress.resolveAwakeable(
         (await hooksDriver.getAwakeableId(send.invocationId))!,
@@ -589,16 +596,15 @@ function hooksSuite(level: HookLevel) {
           interval: 100,
         })
         .toEqual([
-          // attempt 1: runs before-suspend, then suspends (inactivityTimeout: 100ms)
-          // handler:error still fires
-          "hook:handler:before",
-          "hook:run:before-suspend:before",
-          "hook:run:before-suspend:after",
-          "hook:handler:error:[hw] (599) Suspended invocation",
-          // attempt 2: replays before-suspend + awakeable, then executes after-resume
+          ...beforeResume,
+          // attempt 3: replays before-suspend + awakeable, executes
+          // after-resume, then suspends waiting for its ack
           "hook:handler:before",
           "hook:run:after-resume:before",
           "hook:run:after-resume:after",
+          "hook:handler:error:[hw] (599) Suspended invocation",
+          // attempt 4: replays everything and completes
+          "hook:handler:before",
           "hook:handler:after",
         ]);
       await waitForInvocationOutcome(getAdminUrl(), send.invocationId, {
@@ -763,18 +769,42 @@ function hooksSuite(level: HookLevel) {
         .serviceClient(abortTimeoutService);
       const { invocationId } = await client.invoke("");
       const hookEvents = await hooksDriver.getEvents(invocationId);
-      expect(hookEvents).toEqual([
-        // attempt 1: run listens to abort signal, aborts immediately — abandoned
+      const [aborted, ...retries] = splitAttempts(hookEvents);
+      // attempt 1: run listens to abort signal, aborts immediately — abandoned
+      expect(aborted).toEqual([
         "hook:handler:before",
         "hook:run:slow-step:before",
         "hook:run:slow-step:error:[rw] aborted",
         "hook:handler:error:[hw] (500) [rw] aborted",
-        // attempt 2: run completes quickly — success
+      ]);
+      // attempt 2: run completes quickly — success
+      const runCompletes = [
         "hook:handler:before",
         "hook:run:slow-step:before",
         "hook:run:slow-step:after",
-        "hook:handler:after",
-      ]);
+      ];
+      // The test needs the inactivity timeout to abort attempt 1, so the
+      // retries run under the same timer. On a loaded runner a retry can
+      // outlast it after its run completed and suspend: either Restate hasn't
+      // acked the run yet (the next attempt replays it), or the attempt gets
+      // aborted before the run completion reaches Restate (the next attempt
+      // runs it again). Accept such suspended retries; the last attempt must
+      // complete.
+      const last = retries.pop();
+      for (const retry of retries) {
+        expect(retry).toEqual([
+          ...runCompletes,
+          "hook:handler:error:[hw] (599) Suspended invocation",
+        ]);
+      }
+      expect(last).toEqual(
+        retries.length === 0
+          ? [...runCompletes, "hook:handler:after"]
+          : expect.toBeOneOf([
+              [...runCompletes, "hook:handler:after"],
+              ["hook:handler:before", "hook:handler:after"],
+            ])
+      );
     });
 
     it("invocation cancelled in the middle of a run", async () => {

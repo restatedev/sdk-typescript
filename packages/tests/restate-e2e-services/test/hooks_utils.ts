@@ -80,6 +80,18 @@ export function inAnyOrder(...events: (string | RegExp)[]): unknown[] {
   return events.map(() => matcher);
 }
 
+/** Splits recorded hook events into attempts, each starting with handler:before. */
+export function splitAttempts(events: string[]): string[][] {
+  const attempts: string[][] = [];
+  for (const event of events) {
+    if (event === "hook:handler:before" || attempts.length === 0) {
+      attempts.push([]);
+    }
+    attempts[attempts.length - 1]!.push(event);
+  }
+  return attempts;
+}
+
 export interface TransientError {
   error_code: number;
   error_message: string;

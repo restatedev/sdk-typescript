@@ -537,7 +537,11 @@ function createHookLevelSuite(level: HookLevel) {
       await ctx.run("after-resume", () => "b");
       return { invocationId: ctx.request().id };
     },
-    options: { inactivityTimeout: 500 },
+    // 0 makes Restate run each attempt in request/response mode: the input is
+    // closed up front, so the attempt suspends at the first await that the
+    // replayed journal can't satisfy. Where it suspends doesn't depend on
+    // timing, unlike an inactivity timer that a slow run ack can outlast.
+    options: { inactivityTimeout: 0 },
   });
 
   const contextService = createService({
@@ -861,8 +865,9 @@ function createHookLevelSuite(level: HookLevel) {
       return { invocationId: ctx.request().id };
     },
     options: {
-      // Leave enough time for the successful retry's run completion to reach
-      // Restate before the next inactivity timeout on loaded CI runners.
+      // Has to be > 0: attempt 1 is aborted via inactivity + abortTimeout.
+      // A retry that outlasts it after its run completed suspends; the test
+      // accepts that.
       inactivityTimeout: 500,
       abortTimeout: 100,
       retryPolicy: {
