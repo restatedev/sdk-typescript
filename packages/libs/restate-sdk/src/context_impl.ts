@@ -741,6 +741,28 @@ export class ContextImpl
         }
         const attemptDuration = Date.now() - startTime;
 
+        // Serialize and encode the run result before proposing completion so
+        // unserializable return values become a terminal run failure instead of
+        // aborting the attempt and re-running the closure on retry.
+        let encodedRes: Uint8Array | undefined;
+        if (err === undefined) {
+          try {
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+            // @ts-expect-error
+            const serializedRes = serde.serialize(res);
+            encodedRes = this.journalValueCodec.encode(serializedRes);
+          } catch (e) {
+            const serErr = ensureError(e);
+            const runLabel = name ? `ctx.run '${name}'` : "ctx.run";
+            err =
+              serErr instanceof TerminalError
+                ? serErr
+                : new TerminalError(
+                    `Failed to serialize result of ${runLabel}: ${serErr.message}`
+                  );
+          }
+        }
+
         // Propose the completion to the VM
         try {
           if (err !== undefined) {
@@ -815,11 +837,7 @@ export class ContextImpl
               );
             }
           } else {
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-            // @ts-expect-error
-            const serializedRes = serde.serialize(res);
-            const encodedRes = this.journalValueCodec.encode(serializedRes);
-            this.coreVm.propose_run_completion_success(handle, encodedRes);
+            this.coreVm.propose_run_completion_success(handle, encodedRes!);
           }
         } catch (e) {
           this.abortAttempt(e);
