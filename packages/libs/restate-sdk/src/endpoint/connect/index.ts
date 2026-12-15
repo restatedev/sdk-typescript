@@ -48,6 +48,11 @@ import { defaultLoggerTransport } from "../../logging/console_logger_transport.j
  *
  * Both are read from the process environment; the SDK never reads a file.
  *
+ * The connection uses hybrid post-quantum key exchange (`X25519MLKEM768`) on
+ * Node.js 22.20+ or 24.5+, which ship OpenSSL 3.5; older Node.js versions fall
+ * back to classical `X25519`. The first connection logs which one it got, at
+ * info level, and a classical group as a warning.
+ *
  * Once connected, the SDK logs how to register the deployment, once:
  *
  * ```

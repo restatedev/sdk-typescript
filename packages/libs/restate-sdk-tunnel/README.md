@@ -225,6 +225,43 @@ npm install @restatedev/restate-sdk-tunnel @restatedev/restate-sdk
 
 `@restatedev/restate-sdk` is a peer dependency.
 
+## Post-quantum TLS
+
+The tunnel connection uses hybrid post-quantum key exchange
+(`X25519MLKEM768`) when the JavaScript runtime supports it. There is nothing to
+configure: the client uses the runtime's TLS defaults, and Restate Cloud's
+tunnel servers accept the hybrid group.
+
+| Runtime                                 | Key exchange with Restate Cloud                                 | Group named in logs |
+| --------------------------------------- | --------------------------------------------------------------- | ------------------- |
+| Node.js 26                              | `X25519MLKEM768`                                                | yes                 |
+| Node.js 24.19 and later                 | `X25519MLKEM768`                                                | yes                 |
+| Node.js 24.5 to 24.18                   | `X25519MLKEM768`                                                | no                  |
+| Node.js 22.20 and later                 | `X25519MLKEM768`                                                | no                  |
+| Node.js 24.0 to 24.4, 22.19 and earlier | `X25519`, not post-quantum                                      | yes                 |
+| Bun 1.4.5 (tested)                      | `X25519MLKEM768`                                                | no                  |
+| Deno 2.9.8 (tested)                     | supports `X25519MLKEM768`; which group is chosen is not visible | no                  |
+
+Node.js added the hybrid group when it moved to OpenSSL 3.5 (22.20.0 and
+24.5.0). `process.versions.openssl` shows the version a runtime ships.
+
+To check what a deployment uses, pass `tunnelDiagnosticLogger`. The first TLS
+connection of the process logs its key exchange:
+
+```
+tunnel: TLS key exchange X25519MLKEM768
+```
+
+Runtimes that do not name the hybrid group log
+`hybrid ML-KEM (this runtime does not name it)` instead. A classical group is
+logged as a warning:
+
+```
+tunnel: TLS key exchange X25519 is not post-quantum. Node.js 22.20+ or 24.5+ (OpenSSL 3.5) offers X25519MLKEM768; ...
+```
+
+Every connection also logs `kx=...` in its `connected socket` line.
+
 ## Scope and status
 
 - Serves the deployment **in-process** — this package does not proxy to a
