@@ -486,15 +486,15 @@ export type ServiceHandlerOpts<I, O> = {
   /**
    * Deployment affinity of the invocations this handler calls or sends to (its direct children).
    *
-   * - `none`: children run on the latest deployment of their service.
-   * - `preferred`: children run on the same deployment as this invocation, if it serves the target handler, otherwise on the latest deployment.
-   * - `required`: children run only on the same deployment as this invocation, and fail if it doesn't serve the target handler.
+   * - `none`: Restate picks where to run the children invocations.
+   * - `preferred`: children invocations run on the same deployment as this invocation, if it serves the target handler, otherwise Restate picks where to run them.
+   * - `required`: children invocations run only on the same deployment as this invocation, and fail if it doesn't serve the target service/handler.
    *
    * It applies only to direct children: to extend it further down the call chain, the children must set it too.
    *
    * If unset, the service-level `deploymentAffinity` setting applies.
    *
-   * Note: Available only when registering this endpoint with a restate-server supporting service discovery protocol V7; otherwise service discovery will fail.
+   * Note: Supported only with restate-server >= 1.8.3.
    */
   deploymentAffinity?: DeploymentAffinity;
 
@@ -1113,15 +1113,15 @@ export type ServiceOptions = {
   /**
    * Deployment affinity of the invocations the handlers of this service call or send to (their direct children).
    *
-   * - `none`: children run on the latest deployment of their service.
-   * - `preferred`: children run on the same deployment as the caller, if it serves the target handler, otherwise on the latest deployment.
-   * - `required`: children run only on the same deployment as the caller, and fail if it doesn't serve the target handler.
+   * - `none`: Restate picks where to run the children invocations.
+   * - `preferred`: children invocations run on the same deployment as the caller, if it serves the target handler, otherwise Restate picks where to run them.
+   * - `required`: children invocations run only on the same deployment as the caller, and fail if it doesn't serve the target service/handler.
    *
    * It applies only to direct children: to extend it further down the call chain, the children must set it too.
    *
    * Can be overridden per handler.
    *
-   * Note: Available only when registering this endpoint with a restate-server supporting service discovery protocol V7; otherwise service discovery will fail.
+   * Note: Supported only with restate-server >= 1.8.3.
    */
   deploymentAffinity?: DeploymentAffinity;
 
