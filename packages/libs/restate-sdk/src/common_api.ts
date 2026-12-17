@@ -92,6 +92,7 @@ export type {
   WorkflowOptions,
   StatePreload,
   RetryPolicy,
+  DeploymentAffinity,
 } from "./types/rpc.js";
 export {
   service,

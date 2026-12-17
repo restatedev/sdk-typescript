@@ -40,6 +40,7 @@ export type {
   RestateError,
   EndpointOptions,
   RetryPolicy,
+  DeploymentAffinity,
   JournalValueCodec,
   Duration,
   ServiceDefinition,

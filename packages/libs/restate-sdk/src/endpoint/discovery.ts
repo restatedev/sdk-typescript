@@ -12,16 +12,24 @@ export type ServiceType = "VIRTUAL_OBJECT" | "SERVICE" | "WORKFLOW";
  */
 export type HandlerType = "WORKFLOW" | "EXCLUSIVE" | "SHARED";
 /**
+ * Deployment affinity of the invocations this handler calls or sends to. NONE: they run on the latest deployment of their service. PREFERRED: they run on the caller's deployment if it serves their handler, otherwise on the latest deployment. REQUIRED: they run only on the caller's deployment, and fail if it doesn't serve their handler. It applies only to direct children: to extend it further, the children must set it too. The handler setting overrides the service one. Available since discovery protocol V7.
+ */
+export type DeploymentAffinity = "NONE" | "PREFERRED" | "REQUIRED";
+/**
  * Retry policy behavior on max attempts.
  */
 export type RetryPolicyOnMaxAttempts = "PAUSE" | "KILL";
+/**
+ * Deployment affinity of the invocations this service calls or sends to. NONE: they run on the latest deployment of their service. PREFERRED: they run on the caller's deployment if it serves their handler, otherwise on the latest deployment. REQUIRED: they run only on the caller's deployment, and fail if it doesn't serve their handler. It applies only to direct children: to extend it further, the children must set it too. The handler setting overrides the service one. Available since discovery protocol V7.
+ */
+export type DeploymentAffinity1 = "NONE" | "PREFERRED" | "REQUIRED";
 /**
  * Retry policy behavior on max attempts.
  */
 export type RetryPolicyOnMaxAttempts1 = "PAUSE" | "KILL";
 
 /**
- * Restate endpoint manifest v5
+ * Restate endpoint manifest v7
  */
 export interface Endpoint {
   protocolMode?: ProtocolMode;
@@ -79,6 +87,7 @@ export interface Service {
    * If false, the runtime never preempts invocations of this service, i.e. it doesn't eagerly suspend them while they are waiting on an await point to free up concurrency capacity for other invocations. Invocations still suspend when the inactivity timeout fires. Defaults to true. Available since discovery protocol V6.
    */
   preemptable?: boolean;
+  deploymentAffinity?: DeploymentAffinity1;
   /**
    * Retry policy initial interval, expressed in milliseconds.
    */
@@ -148,6 +157,7 @@ export interface Handler {
    * If false, the runtime never preempts invocations of this handler, i.e. it doesn't eagerly suspend them while they are waiting on an await point to free up concurrency capacity for other invocations. Invocations still suspend when the inactivity timeout fires. If unset, the service-level setting applies. Available since discovery protocol V6.
    */
   preemptable?: boolean;
+  deploymentAffinity?: DeploymentAffinity;
   /**
    * Retry policy initial interval, expressed in milliseconds.
    */
