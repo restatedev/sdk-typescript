@@ -484,6 +484,21 @@ export type ServiceHandlerOpts<I, O> = {
   preemptable?: boolean;
 
   /**
+   * Deployment affinity of the invocations this handler calls or sends to (its direct children).
+   *
+   * - `none`: Restate picks where to run the children invocations.
+   * - `preferred`: children invocations run on the same deployment as this invocation, if it serves the target handler, otherwise Restate picks where to run them.
+   * - `required`: children invocations run only on the same deployment as this invocation, and fail if it doesn't serve the target service/handler.
+   *
+   * It applies only to direct children: to extend it further down the call chain, the children must set it too.
+   *
+   * If unset, the service-level `deploymentAffinity` setting applies.
+   *
+   * Note: Supported only with restate-server >= 1.8.3.
+   */
+  deploymentAffinity?: DeploymentAffinity;
+
+  /**
    * Guards against invocations that fail to terminate after inactivity.
    * The abort timeout starts after `inactivityTimeout` expires and a graceful termination was requested.
    * When this timer expires, the invocation is aborted.
@@ -1014,6 +1029,11 @@ export type ServiceOpts<U> = {
     : ServiceHandler<U[K], Context>;
 };
 
+/**
+ * Deployment affinity of child invocations, see `deploymentAffinity` in {@link ServiceOptions} and {@link ServiceHandlerOpts}.
+ */
+export type DeploymentAffinity = "none" | "preferred" | "required";
+
 export type RetryPolicy = {
   /**
    * Max number of retry attempts (including the initial).
@@ -1089,6 +1109,21 @@ export type ServiceOptions = {
    * Note: Supported only with restate-server >= 1.8.2.
    */
   preemptable?: boolean;
+
+  /**
+   * Deployment affinity of the invocations the handlers of this service call or send to (their direct children).
+   *
+   * - `none`: Restate picks where to run the children invocations.
+   * - `preferred`: children invocations run on the same deployment as the caller, if it serves the target handler, otherwise Restate picks where to run them.
+   * - `required`: children invocations run only on the same deployment as the caller, and fail if it doesn't serve the target service/handler.
+   *
+   * It applies only to direct children: to extend it further down the call chain, the children must set it too.
+   *
+   * Can be overridden per handler.
+   *
+   * Note: Supported only with restate-server >= 1.8.3.
+   */
+  deploymentAffinity?: DeploymentAffinity;
 
   /**
    * Guards against invocations that fail to terminate after inactivity.

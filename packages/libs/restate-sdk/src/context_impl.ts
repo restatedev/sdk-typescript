@@ -34,6 +34,7 @@ import type {
 import type * as vm from "./endpoint/handlers/vm/sdk_shared_core_wasm_bindings.js";
 import {
   WasmCommandType,
+  WasmDeploymentAffinity,
   WasmHeader,
   WasmInput,
   WasmVM,
@@ -52,6 +53,7 @@ import {
   makeRpcCallProxy,
   makeRpcSendProxy,
 } from "./types/rpc.js";
+import type { DeploymentAffinity } from "./types/rpc.js";
 import type {
   Duration,
   HandlerDescriptor,
@@ -140,6 +142,7 @@ export class ContextImpl
   private cancellationPromise?: SingleRestatePromise<void>;
   readonly defaultSerde: Serde<any>;
   private readonly asTerminalError?: (error: any) => TerminalError | undefined;
+  private readonly deploymentAffinity: WasmDeploymentAffinity;
 
   // If undefined, we're not tracking invocation id promises
   private readonly trackedInvocationIdPromises?: SingleRestatePromise<string>[];
@@ -190,6 +193,9 @@ export class ContextImpl
     this.runInterceptor = (_name, runner) => runner();
     this.defaultSerde = executionOptions?.defaultSerde ?? serde.json;
     this.asTerminalError = executionOptions?.asTerminalError;
+    this.deploymentAffinity = toWasmDeploymentAffinity(
+      executionOptions?.deploymentAffinity
+    );
     this.trackedInvocationIdPromises = executionOptions?.explicitCancellation
       ? []
       : undefined;
@@ -414,7 +420,8 @@ export class ContextImpl
         call.idempotencyKey,
         call.scope,
         call.limitKey,
-        call.name
+        call.name,
+        this.deploymentAffinity
       );
       const commandIndex = this.coreVm.last_command_index();
 
@@ -497,7 +504,8 @@ export class ContextImpl
         send.idempotencyKey,
         send.scope,
         send.limitKey,
-        send.name
+        send.name,
+        this.deploymentAffinity
       );
       const commandIndex = this.coreVm.last_command_index();
 
@@ -1461,3 +1469,17 @@ const InvocationIdCompleter: Completer = (value, prom) => {
   }
   return Promise.resolve(false);
 };
+
+function toWasmDeploymentAffinity(
+  affinity: DeploymentAffinity | undefined
+): WasmDeploymentAffinity {
+  switch (affinity) {
+    case "preferred":
+      return WasmDeploymentAffinity.Preferred;
+    case "required":
+      return WasmDeploymentAffinity.Required;
+    case "none":
+    case undefined:
+      return WasmDeploymentAffinity.None;
+  }
+}

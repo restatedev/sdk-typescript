@@ -2,7 +2,7 @@ use js_sys::Uint8Array;
 use restate_sdk_shared_core::tracing_pretty::{Pretty, PrettyFields};
 use restate_sdk_shared_core::{
     AwaitResponse, AwakeableHandle, CallHandle, CommandRelationship, CommandType, CoreVM, Error,
-    Header, HeaderMap, IdentityVerifier, ImplicitCancellationOption, Input,
+    DeploymentAffinity, Header, HeaderMap, IdentityVerifier, ImplicitCancellationOption, Input,
     JournalMismatchRetryBehavior, NonDeterministicChecksOption, NonEmptyValue,
     OnMaxAttempts, ResponseHead, RetryPolicy, RunExitResult, RunHandle, SendHandle, Target,
     TerminalFailure, UnresolvedFuture, VMOptions, Value, CANCEL_NOTIFICATION_HANDLE, VM,
@@ -94,6 +94,27 @@ pub enum WasmJournalMismatchBehavior {
     Pause = 1,
     /// Fail the invocation terminally instead of retrying.
     Fail = 2,
+}
+
+/// Deployment a call or send runs on. Anything other than `None` requires service protocol V9.
+#[wasm_bindgen]
+pub enum WasmDeploymentAffinity {
+    /// Run on the latest deployment of the called service.
+    None = 0,
+    /// Run on the caller's deployment if it can, otherwise on the latest deployment of the called service.
+    Preferred = 1,
+    /// Run only on the caller's deployment. If it can't, the callee fails.
+    Required = 2,
+}
+
+impl From<WasmDeploymentAffinity> for DeploymentAffinity {
+    fn from(value: WasmDeploymentAffinity) -> Self {
+        match value {
+            WasmDeploymentAffinity::None => Self::None,
+            WasmDeploymentAffinity::Preferred => Self::Preferred,
+            WasmDeploymentAffinity::Required => Self::Required,
+        }
+    }
 }
 
 impl From<WasmJournalMismatchBehavior> for JournalMismatchRetryBehavior {
@@ -669,7 +690,8 @@ impl WasmVM {
 
     pub fn notify_input(&mut self, buffer: Vec<u8>) {
         let buf = buffer.into();
-        use_log_dispatcher!(self, |vm| CoreVM::notify_input(vm, buf))
+        // The returned readiness flag isn't used by the SDK.
+        let _ = use_log_dispatcher!(self, |vm| CoreVM::notify_input(vm, buf));
     }
 
     pub fn notify_input_closed(&mut self) {
@@ -923,6 +945,7 @@ impl WasmVM {
         scope: Option<String>,
         limit_key: Option<String>,
         name: Option<String>,
+        affinity: WasmDeploymentAffinity,
     ) -> Result<WasmCallHandle, WasmFailure> {
         use_log_dispatcher!(self, |vm| CoreVM::sys_call(
             vm,
@@ -934,6 +957,7 @@ impl WasmVM {
                 scope,
                 limit_key,
                 headers: headers.into_iter().map(Header::from).collect(),
+                affinity: affinity.into(),
             },
             buffer.to_vec().into(),
             name,
@@ -956,6 +980,7 @@ impl WasmVM {
         scope: Option<String>,
         limit_key: Option<String>,
         name: Option<String>,
+        affinity: WasmDeploymentAffinity,
     ) -> Result<WasmSendHandle, WasmFailure> {
         use_log_dispatcher!(self, |vm| CoreVM::sys_send(
             vm,
@@ -967,6 +992,7 @@ impl WasmVM {
                 scope,
                 limit_key,
                 headers: headers.into_iter().map(Header::from).collect(),
+                affinity: affinity.into(),
             },
             buffer.to_vec().into(),
             delay.map(|delay| now_since_unix_epoch() + Duration::from_millis(delay)),

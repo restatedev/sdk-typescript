@@ -14,6 +14,7 @@
 import type * as d from "./discovery.js";
 import type { ContextImpl } from "../context_impl.js";
 import type {
+  DeploymentAffinity,
   HandlerWrapper,
   ObjectHandlerOpts,
   ObjectOptions,
@@ -50,6 +51,10 @@ export interface ExecutionOptions {
   hooks?: HooksProvider[];
   explicitCancellation?: boolean;
   onJournalMismatchErrors?: "retry" | "pause" | "fail";
+  /**
+   * Deployment affinity applied to the calls and sends made by the handler.
+   */
+  deploymentAffinity?: DeploymentAffinity;
 }
 
 export interface ComponentHandler {
@@ -148,6 +153,8 @@ function createExecutionOptions(
     onJournalMismatchErrors:
       handlerOptions?.onJournalMismatchErrors ??
       serviceOptions?.onJournalMismatchErrors,
+    deploymentAffinity:
+      handlerOptions?.deploymentAffinity ?? serviceOptions?.deploymentAffinity,
   };
 }
 
