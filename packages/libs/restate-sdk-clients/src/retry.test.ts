@@ -247,7 +247,7 @@ describe("ingress auto-retry", () => {
     () =>
       Promise.reject(new TypeError(msg));
   const streamerr =
-    (msg: string): Attempt =>
+    (msg: string, status = 200, headers?: Record<string, string>): Attempt =>
     () => {
       let sentChunk = false;
       const body = new ReadableStream<Uint8Array>({
@@ -260,7 +260,7 @@ describe("ingress auto-retry", () => {
           controller.error(new TypeError(msg));
         },
       });
-      return Promise.resolve(new Response(body, { status: 200 }));
+      return Promise.resolve(new Response(body, { status, headers }));
     };
 
   // A fetch mock that plays back a queued sequence, repeating the last item.
@@ -470,8 +470,33 @@ describe("ingress auto-retry", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("does not retry an invocation failure when its body cannot be read", async () => {
+    queue(
+      streamerr("connection reset", 500, {
+        "x-restate-error-source": "invocation",
+      }),
+      ok()
+    );
+    await expect(call("k1", fastRetry)).rejects.toMatchObject({
+      status: 500,
+      cause: new TypeError("connection reset"),
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("retries an ingress-sourced 5xx", async () => {
     queue(fail(503, { "x-restate-error-source": "ingress" }), ok());
+    await expect(call("k1", fastRetry)).resolves.toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries an ingress failure when its body cannot be read", async () => {
+    queue(
+      streamerr("connection reset", 503, {
+        "x-restate-error-source": "ingress",
+      }),
+      ok()
+    );
     await expect(call("k1", fastRetry)).resolves.toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
