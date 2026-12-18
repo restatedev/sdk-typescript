@@ -59,6 +59,7 @@ The compatibility with Restate is described in the following table:
 | 1.5                           | ✅           | ✅           |
 | 1.6                           | ✅           | ✅           |
 | 1.7                           | ✅           | ✅           |
+| 1.8                           | ✅           | ✅           |
 
 Some features require a minimum version of both Restate and the SDK:
 
