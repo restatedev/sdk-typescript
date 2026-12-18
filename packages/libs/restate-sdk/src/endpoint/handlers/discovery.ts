@@ -12,7 +12,6 @@ const ENDPOINT_MANIFEST_V3 = "application/vnd.restate.endpointmanifest.v3+json";
 const ENDPOINT_MANIFEST_V4 = "application/vnd.restate.endpointmanifest.v4+json";
 const ENDPOINT_MANIFEST_V5 = "application/vnd.restate.endpointmanifest.v5+json";
 const ENDPOINT_MANIFEST_V6 = "application/vnd.restate.endpointmanifest.v6+json";
-const ENDPOINT_MANIFEST_V7 = "application/vnd.restate.endpointmanifest.v7+json";
 
 export function handleDiscovery(
   endpoint: Endpoint,
@@ -28,9 +27,7 @@ export function handleDiscovery(
 
   // Negotiate version to use
   let manifestVersion;
-  if (acceptVersionsString.includes(ENDPOINT_MANIFEST_V7)) {
-    manifestVersion = 7;
-  } else if (acceptVersionsString.includes(ENDPOINT_MANIFEST_V6)) {
+  if (acceptVersionsString.includes(ENDPOINT_MANIFEST_V6)) {
     manifestVersion = 6;
   } else if (acceptVersionsString.includes(ENDPOINT_MANIFEST_V5)) {
     manifestVersion = 5;
@@ -183,22 +180,6 @@ export function handleDiscovery(
     }
   }
 
-  // Verify none of the manifest v7 configuration options are used.
-  if (manifestVersion < 7) {
-    for (const service of discovery.services) {
-      const error = checkUnsupportedFeature(service, "deploymentAffinity");
-      if (error !== undefined) {
-        return error;
-      }
-      for (const handler of service.handlers) {
-        const error = checkUnsupportedFeature(handler, "deploymentAffinity");
-        if (error !== undefined) {
-          return error;
-        }
-      }
-    }
-  }
-
   const body = JSON.stringify(discovery);
   return simpleResponse(
     200,
@@ -212,9 +193,7 @@ export function handleDiscovery(
               ? ENDPOINT_MANIFEST_V4
               : manifestVersion === 5
                 ? ENDPOINT_MANIFEST_V5
-                : manifestVersion === 6
-                  ? ENDPOINT_MANIFEST_V6
-                  : ENDPOINT_MANIFEST_V7,
+                : ENDPOINT_MANIFEST_V6,
       "x-restate-server": X_RESTATE_SERVER,
     },
     new TextEncoder().encode(body)

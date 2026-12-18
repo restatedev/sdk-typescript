@@ -51,6 +51,10 @@ export interface ExecutionOptions {
   hooks?: HooksProvider[];
   explicitCancellation?: boolean;
   onJournalMismatchErrors?: "retry" | "pause" | "fail";
+  /**
+   * Deployment affinity applied to the calls and sends made by the handler.
+   */
+  deploymentAffinity?: DeploymentAffinity;
 }
 
 export interface ComponentHandler {
@@ -149,6 +153,8 @@ function createExecutionOptions(
     onJournalMismatchErrors:
       handlerOptions?.onJournalMismatchErrors ??
       serviceOptions?.onJournalMismatchErrors,
+    deploymentAffinity:
+      handlerOptions?.deploymentAffinity ?? serviceOptions?.deploymentAffinity,
   };
 }
 
@@ -623,9 +629,6 @@ function commonServiceOptions(
         : undefined,
     ingressPrivate: options?.ingressPrivate,
     preemptable: options?.preemptable,
-    deploymentAffinity: deploymentAffinityToDiscovery(
-      options?.deploymentAffinity
-    ),
     enableLazyState: statePreload.enableLazyState,
     eagerStateKeysWhitelist: statePreload.eagerStateKeysWhitelist,
     retryPolicyExponentiationFactor: options?.retryPolicy?.exponentiationFactor,
@@ -644,21 +647,6 @@ function commonServiceOptions(
         ? "PAUSE"
         : undefined) as d.RetryPolicyOnMaxAttempts,
   };
-}
-
-function deploymentAffinityToDiscovery(
-  affinity: DeploymentAffinity | undefined
-): d.DeploymentAffinity | undefined {
-  switch (affinity) {
-    case "none":
-      return "NONE";
-    case "preferred":
-      return "PREFERRED";
-    case "required":
-      return "REQUIRED";
-    case undefined:
-      return undefined;
-  }
 }
 
 function commonHandlerOptions(
@@ -687,9 +675,6 @@ function commonHandlerOptions(
         : undefined,
     ingressPrivate: wrapper.options?.ingressPrivate,
     preemptable: wrapper.options?.preemptable,
-    deploymentAffinity: deploymentAffinityToDiscovery(
-      wrapper.options?.deploymentAffinity
-    ),
     enableLazyState: statePreload.enableLazyState,
     eagerStateKeysWhitelist: statePreload.eagerStateKeysWhitelist,
     retryPolicyExponentiationFactor:

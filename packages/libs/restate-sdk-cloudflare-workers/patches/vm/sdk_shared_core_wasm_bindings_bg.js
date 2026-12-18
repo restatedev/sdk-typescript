@@ -37,6 +37,25 @@ export const WasmCommandType = Object.freeze({
     CancelInvocation: 18, "18": "CancelInvocation",
 });
 
+/**
+ * Deployment a call or send runs on. Anything other than `None` requires service protocol V9.
+ * @enum {0 | 1 | 2}
+ */
+export const WasmDeploymentAffinity = Object.freeze({
+    /**
+     * Run on the latest deployment of the called service.
+     */
+    None: 0, "0": "None",
+    /**
+     * Run on the caller's deployment if it can, otherwise on the latest deployment of the called service.
+     */
+    Preferred: 1, "1": "Preferred",
+    /**
+     * Run only on the caller's deployment. If it can't, the callee fails.
+     */
+    Required: 2, "2": "Required",
+});
+
 export class WasmHeader {
     static __wrap(ptr) {
         const obj = Object.create(WasmHeader.prototype);
@@ -556,13 +575,14 @@ export class WasmVM {
      * @param {Uint8Array} buffer
      * @param {string | null | undefined} key
      * @param {WasmHeader[]} headers
-     * @param {string | null} [idempotency_key]
-     * @param {string | null} [scope]
-     * @param {string | null} [limit_key]
-     * @param {string | null} [name]
+     * @param {string | null | undefined} idempotency_key
+     * @param {string | null | undefined} scope
+     * @param {string | null | undefined} limit_key
+     * @param {string | null | undefined} name
+     * @param {WasmDeploymentAffinity} affinity
      * @returns {WasmCallHandle}
      */
-    sys_call(service, handler, buffer, key, headers, idempotency_key, scope, limit_key, name) {
+    sys_call(service, handler, buffer, key, headers, idempotency_key, scope, limit_key, name, affinity) {
         const ptr0 = passStringToWasm0(service, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ptr1 = passStringToWasm0(handler, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -581,7 +601,7 @@ export class WasmVM {
         var len7 = WASM_VECTOR_LEN;
         var ptr8 = isLikeNone(name) ? 0 : passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         var len8 = WASM_VECTOR_LEN;
-        const ret = wasm.wasmvm_sys_call(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7, ptr8, len8);
+        const ret = wasm.wasmvm_sys_call(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7, ptr8, len8, affinity);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -814,14 +834,15 @@ export class WasmVM {
      * @param {Uint8Array} buffer
      * @param {string | null | undefined} key
      * @param {WasmHeader[]} headers
-     * @param {bigint | null} [delay]
-     * @param {string | null} [idempotency_key]
-     * @param {string | null} [scope]
-     * @param {string | null} [limit_key]
-     * @param {string | null} [name]
+     * @param {bigint | null | undefined} delay
+     * @param {string | null | undefined} idempotency_key
+     * @param {string | null | undefined} scope
+     * @param {string | null | undefined} limit_key
+     * @param {string | null | undefined} name
+     * @param {WasmDeploymentAffinity} affinity
      * @returns {WasmSendHandle}
      */
-    sys_send(service, handler, buffer, key, headers, delay, idempotency_key, scope, limit_key, name) {
+    sys_send(service, handler, buffer, key, headers, delay, idempotency_key, scope, limit_key, name, affinity) {
         const ptr0 = passStringToWasm0(service, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ptr1 = passStringToWasm0(handler, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -840,7 +861,7 @@ export class WasmVM {
         var len7 = WASM_VECTOR_LEN;
         var ptr8 = isLikeNone(name) ? 0 : passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         var len8 = WASM_VECTOR_LEN;
-        const ret = wasm.wasmvm_sys_send(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, !isLikeNone(delay), isLikeNone(delay) ? BigInt(0) : delay, ptr5, len5, ptr6, len6, ptr7, len7, ptr8, len8);
+        const ret = wasm.wasmvm_sys_send(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, !isLikeNone(delay), isLikeNone(delay) ? BigInt(0) : delay, ptr5, len5, ptr6, len6, ptr7, len7, ptr8, len8, affinity);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }

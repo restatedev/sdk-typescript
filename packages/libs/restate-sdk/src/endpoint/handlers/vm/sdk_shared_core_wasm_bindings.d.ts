@@ -103,6 +103,24 @@ export enum WasmCommandType {
   CancelInvocation = 18,
 }
 
+/**
+ * Deployment a call or send runs on. Anything other than `None` requires service protocol V9.
+ */
+export enum WasmDeploymentAffinity {
+  /**
+   * Run on the latest deployment of the called service.
+   */
+  None = 0,
+  /**
+   * Run on the caller's deployment if it can, otherwise on the latest deployment of the called service.
+   */
+  Preferred = 1,
+  /**
+   * Run only on the caller's deployment. If it can't, the callee fails.
+   */
+  Required = 2,
+}
+
 export class WasmHeader {
   free(): void;
   [Symbol.dispose](): void;
@@ -225,10 +243,11 @@ export class WasmVM {
     buffer: Uint8Array,
     key: string | null | undefined,
     headers: WasmHeader[],
-    idempotency_key?: string | null,
-    scope?: string | null,
-    limit_key?: string | null,
-    name?: string | null
+    idempotency_key: string | null | undefined,
+    scope: string | null | undefined,
+    limit_key: string | null | undefined,
+    name: string | null | undefined,
+    affinity: WasmDeploymentAffinity
   ): WasmCallHandle;
   sys_cancel_invocation(target_invocation_id: string): void;
   sys_clear_all_state(name?: string | null): void;
@@ -261,11 +280,12 @@ export class WasmVM {
     buffer: Uint8Array,
     key: string | null | undefined,
     headers: WasmHeader[],
-    delay?: bigint | null,
-    idempotency_key?: string | null,
-    scope?: string | null,
-    limit_key?: string | null,
-    name?: string | null
+    delay: bigint | null | undefined,
+    idempotency_key: string | null | undefined,
+    scope: string | null | undefined,
+    limit_key: string | null | undefined,
+    name: string | null | undefined,
+    affinity: WasmDeploymentAffinity
   ): WasmSendHandle;
   sys_set_state(key: string, buffer: Uint8Array, name?: string | null): void;
   sys_signal(signal_name: string): number;

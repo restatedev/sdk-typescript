@@ -43,7 +43,7 @@ export const wasmvm_propose_run_completion_failure_transient_with_pause: (a: num
 export const wasmvm_propose_run_completion_success: (a: number, b: number, c: number, d: number) => [number, number];
 export const wasmvm_sys_attach_invocation: (a: number, b: number, c: number) => [number, number, number];
 export const wasmvm_sys_awakeable: (a: number) => [number, number, number];
-export const wasmvm_sys_call: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number, s: number) => [number, number, number];
+export const wasmvm_sys_call: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number, s: number, t: number) => [number, number, number];
 export const wasmvm_sys_cancel_invocation: (a: number, b: number, c: number) => [number, number];
 export const wasmvm_sys_clear_all_state: (a: number, b: number, c: number) => [number, number];
 export const wasmvm_sys_clear_state: (a: number, b: number, c: number, d: number, e: number) => [number, number];
@@ -61,7 +61,7 @@ export const wasmvm_sys_get_state_keys: (a: number, b: number, c: number) => [nu
 export const wasmvm_sys_input: (a: number) => [number, number, number];
 export const wasmvm_sys_peek_promise: (a: number, b: number, c: number) => [number, number, number];
 export const wasmvm_sys_run: (a: number, b: number, c: number) => [number, number, number];
-export const wasmvm_sys_send: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: bigint, n: number, o: number, p: number, q: number, r: number, s: number, t: number, u: number) => [number, number, number];
+export const wasmvm_sys_send: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: bigint, n: number, o: number, p: number, q: number, r: number, s: number, t: number, u: number, v: number) => [number, number, number];
 export const wasmvm_sys_set_state: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
 export const wasmvm_sys_signal: (a: number, b: number, c: number) => [number, number, number];
 export const wasmvm_sys_sleep: (a: number, b: bigint, c: number, d: number) => [number, number, number];
