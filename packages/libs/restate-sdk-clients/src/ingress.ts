@@ -187,7 +187,6 @@ const fetchWithRetries = async (
 
   for (let attempt = 0; ; attempt++) {
     let response: Response;
-    let errorBody: string;
     try {
       response = await getFetch(opts)(url, {
         ...init,
@@ -199,11 +198,8 @@ const fetchWithRetries = async (
         // connection failure while streaming the body is retried as ambiguous.
         return new Uint8Array(await response.arrayBuffer());
       }
-      // fetch resolves normally for non-2xx statuses. Read the body here both
-      // for RetryFailure inspection and the final HttpCallError.
-      errorBody = await response.text();
     } catch (e) {
-      // fetch rejected, or the response body failed while streaming. Both are
+      // fetch rejected, or a successful response body failed while streaming. Both are
       // ambiguous because the server may already have processed the request.
       if (
         retryPolicy &&
@@ -224,6 +220,17 @@ const fetchWithRetries = async (
       // rejected this failure, or the duration budget is spent.
       throw e;
     }
+
+    // A failed error-body read still leaves the HTTP status and headers intact.
+    let errorBody = "";
+    let errorBodyReadFailure: unknown;
+    try {
+      errorBody = await response.text();
+    } catch (e) {
+      if (userSignal?.aborted) throw e;
+      errorBodyReadFailure = e;
+    }
+
     if (
       retryPolicy &&
       attempt < retryPolicy.maxAttempts - 1 &&
@@ -254,11 +261,13 @@ const fetchWithRetries = async (
     }
     // The response is not retryable, retries are disabled or exhausted, the
     // caller aborted, or the policy rejected this response.
-    throw new HttpCallError(
+    const error = new HttpCallError(
       response.status,
       errorBody,
       `Request failed: ${response.status}\n${errorBody}`
     );
+    if (errorBodyReadFailure !== undefined) error.cause = errorBodyReadFailure;
+    throw error;
   }
 };
 
