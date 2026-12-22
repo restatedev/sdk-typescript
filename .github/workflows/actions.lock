@@ -43,7 +43,7 @@ workflows:
         - 'docker/setup-docker-action@v4.7.0'
         - 'docker/setup-qemu-action@v3.7.0'
         - 'pnpm/action-setup@v4.3.0'
-        - 'restatedev/e2e@v2.4'
+        - 'restatedev/e2e@v2.5'
     '.github/workflows/integration-gen.yaml':
         - 'actions/checkout@v4.4.0'
         - 'actions/download-artifact@v8.0.2'
@@ -54,7 +54,7 @@ workflows:
         - 'docker/setup-docker-action@v4.7.0'
         - 'docker/setup-qemu-action@v3.7.0'
         - 'pnpm/action-setup@v4.3.0'
-        - 'restatedev/e2e@v2.4'
+        - 'restatedev/e2e@v2.5'
     '.github/workflows/integration.yaml':
         - 'actions/checkout@v4.4.0'
         - 'actions/download-artifact@v8.0.2'
@@ -65,7 +65,7 @@ workflows:
         - 'docker/setup-docker-action@v4.7.0'
         - 'docker/setup-qemu-action@v3.7.0'
         - 'pnpm/action-setup@v4.3.0'
-        - 'restatedev/e2e@v2.4'
+        - 'restatedev/e2e@v2.5'
         - 'warpbuilds/cache@v1.4.13'
     '.github/workflows/pullfrog.yml':
         - 'actions/checkout@v6.1.0'
@@ -202,9 +202,9 @@ dependencies:
         commit: 'sha1-895164fc90f5c493e72693c919c6cf269af158eb'
         owner_id: 223181266
         repo_id: 1032749534
-    'restatedev/e2e@v2.4':
-        ref: 'v2.4'
-        commit: 'sha1-396a64bdfc0318a80cc93df2a6eaeae991ec5289'
+    'restatedev/e2e@v2.5':
+        ref: 'v2.5'
+        commit: 'sha1-f5fe3b93e3180f441991a30648fdabf3c26e5710'
         owner_id: 97341811
         repo_id: 489007488
         uses:
