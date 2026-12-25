@@ -284,13 +284,24 @@ export class ContextImpl
     name: string,
     serde?: Serde<T>,
     options?: EntryOptions
+  ): RestatePromise<T | null>;
+  public get<T>(name: string, options: EntryOptions): RestatePromise<T | null>;
+  public get<T>(
+    name: string,
+    serdeOrOptions?: Serde<T> | EntryOptions,
+    options?: EntryOptions
   ): RestatePromise<T | null> {
+    const { serde, options: entryOptions } = resolveSerdeAndOptions(
+      this.defaultSerde,
+      serdeOrOptions,
+      options
+    );
     return this.processCompletableEntry(
       WasmCommandType.GetState,
       () => {},
-      (vm) => vm.sys_get_state(name, options?.name),
+      (vm) => vm.sys_get_state(name, entryOptions?.name),
       VoidAsNull,
-      SuccessWithSerde(serde ?? this.defaultSerde, this.journalValueCodec)
+      SuccessWithSerde(serde, this.journalValueCodec)
     );
   }
 
@@ -357,14 +368,23 @@ export class ContextImpl
     value: T,
     serde?: Serde<T>,
     options?: EntryOptions
+  ): void;
+  public set<T>(name: string, value: T, options: EntryOptions): void;
+  public set<T>(
+    name: string,
+    value: T,
+    serdeOrOptions?: Serde<T> | EntryOptions,
+    options?: EntryOptions
   ): void {
+    const { serde, options: entryOptions } = resolveSerdeAndOptions(
+      this.defaultSerde,
+      serdeOrOptions,
+      options
+    );
     this.processNonCompletableEntry(
       WasmCommandType.SetState,
-      () =>
-        this.journalValueCodec.encode(
-          (serde ?? this.defaultSerde).serialize(value)
-        ),
-      (vm, bytes) => vm.sys_set_state(name, bytes, options?.name)
+      () => this.journalValueCodec.encode(serde.serialize(value)),
+      (vm, bytes) => vm.sys_set_state(name, bytes, entryOptions?.name)
     );
   }
 
@@ -1469,6 +1489,32 @@ const InvocationIdCompleter: Completer = (value, prom) => {
   }
   return Promise.resolve(false);
 };
+
+function isSerde<T>(value: unknown): value is Serde<T> {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    (typeof (value as Partial<Serde<T>>).serialize === "function" ||
+      typeof (value as Partial<Serde<T>>).deserialize === "function")
+  );
+}
+
+/**
+ * Resolves `(serde?, options?)` or `(options)` overloads for `get` and `set`.
+ */
+function resolveSerdeAndOptions<T>(
+  defaultSerde: Serde<any>,
+  serdeOrOptions?: Serde<T> | EntryOptions,
+  options?: EntryOptions
+): { serde: Serde<T>; options: EntryOptions | undefined } {
+  if (serdeOrOptions == null) {
+    return { serde: defaultSerde as Serde<T>, options };
+  }
+  if (isSerde<T>(serdeOrOptions) || options !== undefined) {
+    return { serde: serdeOrOptions as Serde<T>, options };
+  }
+  return { serde: defaultSerde as Serde<T>, options: serdeOrOptions };
+}
 
 function toWasmDeploymentAffinity(
   affinity: DeploymentAffinity | undefined
