@@ -160,6 +160,18 @@ export interface KeyValueStore<TState extends TypedState> {
     options?: EntryOptions
   ): Promise<(TState extends UntypedState ? TValue : TState[TKey]) | null>;
 
+  /**
+   * Get/retrieve state from the Restate runtime using the default serde.
+   *
+   * @param name key of the state to retrieve
+   * @param options additional options, see {@link EntryOptions}
+   * @returns a Promise that is resolved with the value of the state key
+   */
+  get<TValue, TKey extends keyof TState = string>(
+    name: TState extends UntypedState ? string : TKey,
+    options: EntryOptions
+  ): Promise<(TState extends UntypedState ? TValue : TState[TKey]) | null>;
+
   stateKeys(options?: EntryOptions): Promise<Array<string>>;
 
   /**
@@ -180,6 +192,19 @@ export interface KeyValueStore<TState extends TypedState> {
     value: TState extends UntypedState ? TValue : TState[TKey],
     serde?: Serde<TState extends UntypedState ? TValue : TState[TKey]>,
     options?: EntryOptions
+  ): void;
+
+  /**
+   * Set/store state in the Restate runtime using the default serde.
+   *
+   * @param name key of the state to set
+   * @param value value to set
+   * @param options additional options, see {@link EntryOptions}
+   */
+  set<TValue, TKey extends keyof TState = string>(
+    name: TState extends UntypedState ? string : TKey,
+    value: TState extends UntypedState ? TValue : TState[TKey],
+    options: EntryOptions
   ): void;
 
   /**
@@ -919,6 +944,18 @@ export interface ObjectSharedContext<TState extends TypedState = UntypedState>
     name: TState extends UntypedState ? string : TKey,
     serde?: Serde<TState extends UntypedState ? TValue : TState[TKey]>,
     options?: EntryOptions
+  ): Promise<(TState extends UntypedState ? TValue : TState[TKey]) | null>;
+
+  /**
+   * Get/retrieve state from the Restate runtime using the default serde.
+   *
+   * @param name key of the state to retrieve
+   * @param options additional options, see {@link EntryOptions}
+   * @returns a Promise that is resolved with the value of the state key
+   */
+  get<TValue, TKey extends keyof TState = string>(
+    name: TState extends UntypedState ? string : TKey,
+    options: EntryOptions
   ): Promise<(TState extends UntypedState ? TValue : TState[TKey]) | null>;
 
   /**
